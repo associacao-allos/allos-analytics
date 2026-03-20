@@ -10,8 +10,8 @@ class TerapeutaResumo(BaseModel):
     pacientes_ativos: int = 0
     consultas_total: int = 0
     consultas_realizadas: int = 0
-    taxa_realizacao: float = 0.0
-    ors_medio: float | None = None
+    consultas_por_paciente_mes: float = 0.0
+    delta_ors_medio: float | None = None
 
 
 class TerapeutasResponse(BaseModel):

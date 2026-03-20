@@ -1,6 +1,7 @@
 from sqlalchemy import select, func, extract, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import Terapeuta, Paciente, Consulta, Avaliacao, Pagamento
+from services._helpers import delta_ors_subquery
 
 
 async def get_dashboard_kpis(db: AsyncSession) -> dict:
@@ -9,12 +10,15 @@ async def get_dashboard_kpis(db: AsyncSession) -> dict:
         select(func.count()).select_from(Terapeuta).where(Terapeuta.is_active == True)
     )
 
-    # Pacientes ativos
+    # Pacientes ativos = pacientes cujo fk_terapeuta aponta para terapeuta ativo
     pacientes_ativos = await db.scalar(
-        select(func.count()).select_from(Paciente).where(Paciente.is_active == True)
+        select(func.count())
+        .select_from(Paciente)
+        .join(Terapeuta, Paciente.fk_terapeuta == Terapeuta.pk_terapeuta)
+        .where(Terapeuta.is_active == True)
     )
 
-    # Consultas mês atual + taxa de realização
+    # Consultas mês atual
     now_month = extract("month", func.current_date())
     now_year = extract("year", func.current_date())
 
@@ -30,9 +34,17 @@ async def get_dashboard_kpis(db: AsyncSession) -> dict:
     row = consultas_result.one()
     consultas_mes = row.total or 0
     realizadas_mes = row.realizadas or 0
-    taxa = round(realizadas_mes / max(consultas_mes, 1) * 100, 1)
 
-    # ORS médio global
+    # Consultas por paciente por mês (produtividade)
+    consultas_por_paciente_mes = round(
+        realizadas_mes / max(pacientes_ativos or 1, 1), 1
+    )
+
+    # Delta ORS médio global
+    deltas_sub = delta_ors_subquery(by_terapeuta=False)
+    delta_ors = await db.scalar(select(func.avg(deltas_sub.c.delta)))
+
+    # ORS médio absoluto (secundário)
     ors_medio = await db.scalar(select(func.avg(Avaliacao.geral)))
 
     # Receita mês atual
@@ -84,7 +96,8 @@ async def get_dashboard_kpis(db: AsyncSession) -> dict:
         "terapeutas_ativos": terapeutas_ativos or 0,
         "pacientes_ativos": pacientes_ativos or 0,
         "consultas_mes_atual": consultas_mes,
-        "taxa_realizacao": taxa,
+        "consultas_por_paciente_mes": consultas_por_paciente_mes,
+        "delta_ors_medio_global": round(float(delta_ors or 0), 2),
         "ors_medio_global": round(float(ors_medio or 0), 2),
         "receita_mes_atual": float(receita_mes or 0),
         "trends": trends,

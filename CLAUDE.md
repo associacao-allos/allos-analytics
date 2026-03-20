@@ -41,3 +41,8 @@ cd backend && python -m pytest tests/ -v
 - Commitar após cada endpoint funcional.
 - Não criar tabelas no banco — é read-only.
 - Usar joins explícitos, nunca lazy loading.
+
+## Regras de negócio (IMPORTANTE)
+- Paciente ativo = paciente que tem fk_terapeuta apontando para um terapeuta ativo. Paciente "sem terapeuta" ou com terapeuta inativo = inativo. NÃO usar o campo is_active isoladamente.
+- ORS relevante = delta entre avaliação de ENTRADA e avaliação de SAÍDA do mesmo paciente. Métrica principal é a variação média (ORS saída - ORS entrada), não o ORS absoluto.
+- Métrica de produtividade = consultas realizadas por paciente ativo por mês (média). Taxa de realização (%) sozinha é enganosa — terapeuta com 100% mas 1 consulta no mês não está produzindo.

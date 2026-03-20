@@ -11,7 +11,8 @@ class DashboardResponse(BaseModel):
     terapeutas_ativos: int
     pacientes_ativos: int
     consultas_mes_atual: int
-    taxa_realizacao: float
+    consultas_por_paciente_mes: float
+    delta_ors_medio_global: float
     ors_medio_global: float
     receita_mes_atual: float
     trends: list[TrendItem]
