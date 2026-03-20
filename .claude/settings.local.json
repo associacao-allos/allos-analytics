@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git init:*)",
+      "Bash(pip install:*)",
+      "Bash(timeout 10 uvicorn main:app --port 8000)",
+      "Bash(curl:*)",
+      "Bash(python:*)",
+      "Bash(taskkill //F //IM uvicorn.exe)"
+    ]
+  }
+}
