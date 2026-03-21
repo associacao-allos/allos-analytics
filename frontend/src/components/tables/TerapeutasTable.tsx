@@ -1,6 +1,8 @@
 import { useState, useMemo } from 'react'
 import { Search, ChevronUp, ChevronDown } from 'lucide-react'
 import type { TerapeutaResumo } from '../../types/terapeuta'
+import { InfoTooltip } from '../ui/InfoTooltip'
+import { METRIC_TOOLTIPS } from '../../utils/metricTooltips'
 
 type SortField = 'nome' | 'nucleo' | 'abordagem' | 'pacientes_ativos' | 'cons_pac_mes' | 'pct_pagamento_mes' | 'pacientes_consolidados' | 'delta_ors_medio'
 type SortDir = 'asc' | 'desc'
@@ -10,14 +12,14 @@ interface Props {
   onRowClick: (id: number) => void
 }
 
-const columns: { key: SortField; label: string }[] = [
+const columns: { key: SortField; label: string; tooltip?: string }[] = [
   { key: 'nome', label: 'Nome' },
   { key: 'nucleo', label: 'Núcleo' },
-  { key: 'pacientes_ativos', label: 'Pacientes' },
-  { key: 'cons_pac_mes', label: 'Cons./pac./mês' },
-  { key: 'pct_pagamento_mes', label: '% Pagamento' },
-  { key: 'pacientes_consolidados', label: 'Consolidados' },
-  { key: 'delta_ors_medio', label: 'Delta ORS' },
+  { key: 'pacientes_ativos', label: 'Pacientes', tooltip: METRIC_TOOLTIPS.col_pacientes },
+  { key: 'cons_pac_mes', label: 'Cons./pac./mês', tooltip: METRIC_TOOLTIPS.cons_pac_mes },
+  { key: 'pct_pagamento_mes', label: '% Pagamento', tooltip: METRIC_TOOLTIPS.pct_pagamento },
+  { key: 'pacientes_consolidados', label: 'Consolidados', tooltip: METRIC_TOOLTIPS.consolidados },
+  { key: 'delta_ors_medio', label: 'Delta ORS', tooltip: METRIC_TOOLTIPS.delta_ors },
 ]
 
 function getSortValue(t: TerapeutaResumo, field: SortField): string | number | null {
@@ -93,6 +95,7 @@ export function TerapeutasTable({ data, onRowClick }: Props) {
                   className="text-left px-4 py-3 text-xs uppercase tracking-wider text-stone-500 font-medium cursor-pointer hover:text-stone-700 dark:hover:text-stone-300 select-none"
                 >
                   {col.label}
+                  {col.tooltip && <InfoTooltip text={col.tooltip} />}
                   <SortIcon field={col.key} />
                 </th>
               ))}

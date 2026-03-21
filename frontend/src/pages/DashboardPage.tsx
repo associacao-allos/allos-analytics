@@ -9,6 +9,7 @@ import { ChartSkeleton } from '../components/charts/ChartSkeleton'
 import { useDashboard } from '../hooks/useDashboard'
 import { useTerapeutas } from '../hooks/useTerapeutas'
 import { CARD_CLASS } from '../utils/chartStyles'
+import { METRIC_TOOLTIPS } from '../utils/metricTooltips'
 
 export function DashboardPage() {
   const { data, loading } = useDashboard()
@@ -16,13 +17,14 @@ export function DashboardPage() {
 
   const kpis = data
     ? [
-        { label: 'Pacientes ativos', value: data.pacientes_ativos, icon: UserCheck },
+        { label: 'Pacientes ativos', value: data.pacientes_ativos, icon: UserCheck, tooltip: METRIC_TOOLTIPS.pacientes_ativos },
         {
           label: 'Cons./pac./mês (anterior)',
           value: data.consultas_por_paciente.mes_anterior,
           icon: Activity,
           format: (v: number) => v.toFixed(1),
           secondary: `${data.consultas_por_paciente.mes_atual.toFixed(1)} (parcial)`,
+          tooltip: METRIC_TOOLTIPS.cons_pac_mes,
         },
         {
           label: '% Pagamento',
@@ -31,24 +33,28 @@ export function DashboardPage() {
           format: (v: number) => v.toFixed(1) + '%',
           secondary: `${data.pacientes_nao_pagaram} não pagaram`,
           secondaryWarning: data.pacientes_nao_pagaram > 0,
+          tooltip: METRIC_TOOLTIPS.pct_pagamento,
         },
         {
           label: 'Delta ORS médio',
           value: data.delta_ors_medio_global,
           icon: Heart,
           format: (v: number) => (v >= 0 ? '+' : '') + v.toFixed(2),
+          tooltip: METRIC_TOOLTIPS.delta_ors,
         },
         {
           label: 'Consolidados',
           value: data.pacientes_consolidados,
           icon: ShieldCheck,
           secondary: `${data.pct_consolidados.toFixed(1)}% dos ativos`,
+          tooltip: METRIC_TOOLTIPS.consolidados,
         },
         {
           label: 'Tempo 1ª sessão',
           value: data.tempo_primeira_sessao_dias ?? 0,
           icon: Clock,
           format: (v: number) => v.toFixed(1) + 'd',
+          tooltip: METRIC_TOOLTIPS.tempo_primeira_sessao,
         },
       ]
     : []

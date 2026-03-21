@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import type { LucideIcon } from 'lucide-react'
+import { InfoTooltip } from '../ui/InfoTooltip'
 
 interface KpiCardProps {
   label: string
@@ -10,6 +11,7 @@ interface KpiCardProps {
   index: number
   secondary?: string
   secondaryWarning?: boolean
+  tooltip?: string
 }
 
 function useCountUp(target: number, duration = 800) {
@@ -29,7 +31,7 @@ function useCountUp(target: number, duration = 800) {
   return current
 }
 
-export function KpiCard({ label, value, format, icon: Icon, index, secondary, secondaryWarning }: KpiCardProps) {
+export function KpiCard({ label, value, format, icon: Icon, index, secondary, secondaryWarning, tooltip }: KpiCardProps) {
   const animated = useCountUp(value)
   const display = format ? format(animated) : Math.round(animated).toLocaleString('pt-BR')
 
@@ -41,7 +43,10 @@ export function KpiCard({ label, value, format, icon: Icon, index, secondary, se
       transition={{ delay: index * 0.05 }}
     >
       <div className="flex items-center justify-between mb-4">
-        <span className="text-sm text-stone-500 dark:text-stone-400">{label}</span>
+        <span className="text-sm text-stone-500 dark:text-stone-400">
+          {label}
+          {tooltip && <InfoTooltip text={tooltip} />}
+        </span>
         <Icon className="w-5 h-5 text-primary-600 dark:text-primary-400" />
       </div>
       <p className="text-3xl font-bold font-mono text-stone-900 dark:text-stone-50">

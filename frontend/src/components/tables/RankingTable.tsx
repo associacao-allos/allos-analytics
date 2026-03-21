@@ -1,14 +1,16 @@
 import { Trophy } from 'lucide-react'
 import type { GrupoComparativo } from '../../types/comparativo'
+import { InfoTooltip } from '../ui/InfoTooltip'
 
 interface Props {
   data: GrupoComparativo[]
   metric: string
   metricLabel: string
   formatValue?: (v: number) => string
+  metricTooltip?: string
 }
 
-export function RankingTable({ data, metric, metricLabel, formatValue }: Props) {
+export function RankingTable({ data, metric, metricLabel, formatValue, metricTooltip }: Props) {
   const sorted = [...data].sort(
     (a, b) => ((b as unknown as Record<string, number>)[metric] ?? 0) - ((a as unknown as Record<string, number>)[metric] ?? 0)
   )
@@ -25,7 +27,7 @@ export function RankingTable({ data, metric, metricLabel, formatValue }: Props) 
           <tr className="border-b border-stone-100 dark:border-stone-800">
             <th className="text-left px-4 py-2.5 text-xs uppercase tracking-wider text-stone-500 font-medium w-12">#</th>
             <th className="text-left px-4 py-2.5 text-xs uppercase tracking-wider text-stone-500 font-medium">Grupo</th>
-            <th className="text-right px-4 py-2.5 text-xs uppercase tracking-wider text-stone-500 font-medium">{metricLabel}</th>
+            <th className="text-right px-4 py-2.5 text-xs uppercase tracking-wider text-stone-500 font-medium">{metricLabel}{metricTooltip && <InfoTooltip text={metricTooltip} />}</th>
             <th className="text-right px-4 py-2.5 text-xs uppercase tracking-wider text-stone-500 font-medium">N</th>
           </tr>
         </thead>

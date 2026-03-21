@@ -6,6 +6,7 @@ import { GroupedBarChart } from '../components/charts/GroupedBarChart'
 import { RankingTable } from '../components/tables/RankingTable'
 import { useComparativo } from '../hooks/useComparativo'
 import { formatCurrency } from '../utils/formatters'
+import { METRIC_TOOLTIPS } from '../utils/metricTooltips'
 
 const grupoOptions = [
   { value: 'nucleo', label: 'Núcleo' },
@@ -16,10 +17,10 @@ const grupoOptions = [
 ]
 
 const metricOptions = [
-  { value: 'consultas_por_paciente_mes_media', label: 'Cons./pac./mês', format: (v: number) => v.toFixed(1) },
-  { value: 'delta_ors_medio', label: 'Delta ORS médio', format: (v: number) => (v >= 0 ? '+' : '') + v.toFixed(2) },
-  { value: 'pacientes_ativos_media', label: 'Pacientes ativos (média)', format: (v: number) => v.toFixed(1) },
-  { value: 'receita_media', label: 'Receita média', format: formatCurrency },
+  { value: 'consultas_por_paciente_mes_media', label: 'Cons./pac./mês', format: (v: number) => v.toFixed(1), tooltip: METRIC_TOOLTIPS.cons_pac_mes },
+  { value: 'delta_ors_medio', label: 'Delta ORS médio', format: (v: number) => (v >= 0 ? '+' : '') + v.toFixed(2), tooltip: METRIC_TOOLTIPS.delta_ors },
+  { value: 'pacientes_ativos_media', label: 'Pacientes ativos (média)', format: (v: number) => v.toFixed(1), tooltip: METRIC_TOOLTIPS.pacientes_ativos },
+  { value: 'receita_media', label: 'Receita média', format: formatCurrency, tooltip: METRIC_TOOLTIPS.receita_total },
 ]
 
 export function ComparativoPage() {
@@ -60,6 +61,7 @@ export function ComparativoPage() {
               metric={metricKey}
               metricLabel={selectedMetric.label}
               formatValue={selectedMetric.format}
+              metricTooltip={selectedMetric.tooltip}
             />
           </div>
         </div>

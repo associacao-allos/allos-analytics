@@ -9,6 +9,7 @@ import { useOrs } from '../hooks/useOrs'
 import { useRetencao } from '../hooks/useRetencao'
 import { formatPercent } from '../utils/formatters'
 import { CHART_COLORS } from '../utils/colors'
+import { METRIC_TOOLTIPS } from '../utils/metricTooltips'
 
 const dimensionColors: Record<string, string> = {
   individual: CHART_COLORS.primary,
@@ -55,6 +56,7 @@ export function ResultadosPage() {
               format={formatPercent}
               icon={ThumbsUp}
               index={0}
+              tooltip={METRIC_TOOLTIPS.continuar_terapeuta}
             />
             <KpiCard
               label="Quer continuar na Allos"
@@ -62,6 +64,7 @@ export function ResultadosPage() {
               format={formatPercent}
               icon={Building2}
               index={1}
+              tooltip={METRIC_TOOLTIPS.continuar_allos}
             />
             <KpiCard
               label="Qualidade média"
@@ -69,6 +72,7 @@ export function ResultadosPage() {
               format={(v) => v.toFixed(2)}
               icon={Heart}
               index={2}
+              tooltip={METRIC_TOOLTIPS.qualidade_media}
             />
           </div>
         </>

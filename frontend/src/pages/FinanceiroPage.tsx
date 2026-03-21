@@ -13,6 +13,7 @@ import { useFinanceiro } from '../hooks/useFinanceiro'
 import { formatCurrency, formatMonth } from '../utils/formatters'
 import { CHART_COLORS } from '../utils/colors'
 import { TOOLTIP_STYLE, CARD_CLASS, TICK_STYLE } from '../utils/chartStyles'
+import { METRIC_TOOLTIPS } from '../utils/metricTooltips'
 
 export function FinanceiroPage() {
   const { data, topTerapeutas, loading } = useFinanceiro()
@@ -61,6 +62,7 @@ export function FinanceiroPage() {
           format={formatCurrency}
           icon={DollarSign}
           index={0}
+          tooltip={METRIC_TOOLTIPS.receita_total}
         />
         <KpiCard
           label="Receita mês atual"
@@ -68,6 +70,7 @@ export function FinanceiroPage() {
           format={formatCurrency}
           icon={TrendingUp}
           index={1}
+          tooltip={METRIC_TOOLTIPS.receita_mes}
         />
         <KpiCard
           label="Ticket médio"
@@ -75,12 +78,14 @@ export function FinanceiroPage() {
           format={formatCurrency}
           icon={CreditCard}
           index={2}
+          tooltip={METRIC_TOOLTIPS.ticket_medio}
         />
         <KpiCard
           label="Pagamentos"
           value={data.trend.reduce((acc, t) => acc + t.n_pagamentos, 0)}
           icon={Receipt}
           index={3}
+          tooltip={METRIC_TOOLTIPS.pagamentos_total}
         />
       </div>
 

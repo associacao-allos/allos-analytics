@@ -25,6 +25,7 @@ import { useTerapeutaDetalhe } from '../hooks/useTerapeutaDetalhe'
 import { formatCurrency, formatMonth } from '../utils/formatters'
 import { CHART_COLORS } from '../utils/colors'
 import { TOOLTIP_STYLE, CARD_CLASS, TICK_STYLE } from '../utils/chartStyles'
+import { METRIC_TOOLTIPS } from '../utils/metricTooltips'
 import api from '../api/client'
 
 const tabs = ['Visão geral', 'Consultas', 'Resultados', 'Financeiro']
@@ -93,7 +94,7 @@ export function TerapeutaDetalhePage() {
               {/* KPI cards - 2 rows */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="relative">
-                  <KpiCard label="Consultas" value={data.consultas_total} icon={CalendarCheck} index={0} />
+                  <KpiCard label="Consultas" value={data.consultas_total} icon={CalendarCheck} index={0} tooltip={METRIC_TOOLTIPS.consultas_total} />
                   <div className="absolute bottom-3 right-3">
                     <SparklineChart data={data.timeline.map((t) => t.consultas)} />
                   </div>
@@ -105,15 +106,16 @@ export function TerapeutaDetalhePage() {
                   icon={Activity}
                   index={1}
                   secondary={`${data.consultas_por_paciente.mes_atual.toFixed(1)} (parcial)`}
+                  tooltip={METRIC_TOOLTIPS.cons_pac_mes}
                 />
                 <div className="relative">
-                  <KpiCard label="Delta ORS" value={data.delta_ors_medio ?? 0} format={(v) => (v >= 0 ? '+' : '') + v.toFixed(2)} icon={Heart} index={2} />
+                  <KpiCard label="Delta ORS" value={data.delta_ors_medio ?? 0} format={(v) => (v >= 0 ? '+' : '') + v.toFixed(2)} icon={Heart} index={2} tooltip={METRIC_TOOLTIPS.delta_ors} />
                   <div className="absolute bottom-3 right-3">
                     <SparklineChart data={data.timeline.map((t) => t.ors_medio ?? 0)} color={CHART_COLORS.tertiary} />
                   </div>
                 </div>
                 <div className="relative">
-                  <KpiCard label="Receita total" value={data.receita_total} format={formatCurrency} icon={DollarSign} index={3} />
+                  <KpiCard label="Receita total" value={data.receita_total} format={formatCurrency} icon={DollarSign} index={3} tooltip={METRIC_TOOLTIPS.receita_total} />
                   <div className="absolute bottom-3 right-3">
                     <SparklineChart data={data.timeline.map((t) => t.receita)} color={CHART_COLORS.secondary} />
                   </div>
@@ -129,6 +131,7 @@ export function TerapeutaDetalhePage() {
                   index={4}
                   secondary={`${data.pacientes_nao_pagaram} não pagaram`}
                   secondaryWarning={data.pacientes_nao_pagaram > 0}
+                  tooltip={METRIC_TOOLTIPS.pct_pagamento}
                 />
                 <KpiCard
                   label="Consolidados"
@@ -136,6 +139,7 @@ export function TerapeutaDetalhePage() {
                   icon={ShieldCheck}
                   index={5}
                   secondary={`${data.pct_consolidados.toFixed(1)}% dos ativos`}
+                  tooltip={METRIC_TOOLTIPS.consolidados}
                 />
                 <KpiCard
                   label="Tempo 1ª sessão"
@@ -143,6 +147,7 @@ export function TerapeutaDetalhePage() {
                   format={(v) => v > 0 ? v.toFixed(1) + 'd' : '—'}
                   icon={Clock}
                   index={6}
+                  tooltip={METRIC_TOOLTIPS.tempo_primeira_sessao}
                 />
               </div>
 
