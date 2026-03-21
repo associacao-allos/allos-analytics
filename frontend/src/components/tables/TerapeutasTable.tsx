@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import { Search, ChevronUp, ChevronDown } from 'lucide-react'
 import type { TerapeutaResumo } from '../../types/terapeuta'
 
-type SortField = 'nome' | 'nucleo' | 'abordagem' | 'pacientes_ativos' | 'consultas_realizadas' | 'consultas_por_paciente_mes' | 'delta_ors_medio'
+type SortField = 'nome' | 'nucleo' | 'abordagem' | 'pacientes_ativos' | 'cons_pac_mes' | 'pct_pagamento_mes' | 'pacientes_consolidados' | 'delta_ors_medio'
 type SortDir = 'asc' | 'desc'
 
 interface Props {
@@ -13,12 +13,19 @@ interface Props {
 const columns: { key: SortField; label: string }[] = [
   { key: 'nome', label: 'Nome' },
   { key: 'nucleo', label: 'Núcleo' },
-  { key: 'abordagem', label: 'Abordagem' },
   { key: 'pacientes_ativos', label: 'Pacientes' },
-  { key: 'consultas_realizadas', label: 'Consultas' },
-  { key: 'consultas_por_paciente_mes', label: 'Cons./pac./mês' },
+  { key: 'cons_pac_mes', label: 'Cons./pac./mês' },
+  { key: 'pct_pagamento_mes', label: '% Pagamento' },
+  { key: 'pacientes_consolidados', label: 'Consolidados' },
   { key: 'delta_ors_medio', label: 'Delta ORS' },
 ]
+
+function getSortValue(t: TerapeutaResumo, field: SortField): string | number | null {
+  switch (field) {
+    case 'cons_pac_mes': return t.consultas_por_paciente.mes_anterior
+    default: return t[field] as string | number | null
+  }
+}
 
 export function TerapeutasTable({ data, onRowClick }: Props) {
   const [search, setSearch] = useState('')
@@ -32,8 +39,8 @@ export function TerapeutasTable({ data, onRowClick }: Props) {
       result = result.filter((t) => t.nome.toLowerCase().includes(q))
     }
     return [...result].sort((a, b) => {
-      const av = a[sortField]
-      const bv = b[sortField]
+      const av = getSortValue(a, sortField)
+      const bv = getSortValue(b, sortField)
       if (av == null && bv == null) return 0
       if (av == null) return 1
       if (bv == null) return -1
@@ -100,10 +107,23 @@ export function TerapeutasTable({ data, onRowClick }: Props) {
               >
                 <td className="px-4 py-3 text-sm font-medium text-stone-900 dark:text-stone-50">{t.nome}</td>
                 <td className="px-4 py-3 text-sm text-stone-600 dark:text-stone-400">{t.nucleo ?? '—'}</td>
-                <td className="px-4 py-3 text-sm text-stone-600 dark:text-stone-400">{t.abordagem ?? '—'}</td>
                 <td className="px-4 py-3 text-sm font-mono text-stone-900 dark:text-stone-50">{t.pacientes_ativos}</td>
-                <td className="px-4 py-3 text-sm font-mono text-stone-900 dark:text-stone-50">{t.consultas_realizadas}</td>
-                <td className="px-4 py-3 text-sm font-mono text-stone-900 dark:text-stone-50">{t.consultas_por_paciente_mes.toFixed(1)}</td>
+                <td className="px-4 py-3 text-sm font-mono text-stone-900 dark:text-stone-50">
+                  {t.consultas_por_paciente.mes_anterior.toFixed(1)}
+                  <span className="text-xs text-stone-400 ml-1">({t.consultas_por_paciente.mes_atual.toFixed(1)})</span>
+                </td>
+                <td className="px-4 py-3 text-sm font-mono">
+                  <span className={t.pct_pagamento_mes < 50 ? 'text-red-500' : 'text-stone-900 dark:text-stone-50'}>
+                    {t.pct_pagamento_mes.toFixed(0)}%
+                  </span>
+                  {t.pacientes_nao_pagaram > 0 && (
+                    <span className="text-xs text-red-400 ml-1">({t.pacientes_nao_pagaram})</span>
+                  )}
+                </td>
+                <td className="px-4 py-3 text-sm font-mono text-stone-900 dark:text-stone-50">
+                  {t.pacientes_consolidados}
+                  <span className="text-xs text-stone-400 ml-1">({t.pct_consolidados.toFixed(0)}%)</span>
+                </td>
                 <td className="px-4 py-3 text-sm font-mono text-stone-900 dark:text-stone-50">
                   {t.delta_ors_medio != null ? (t.delta_ors_medio >= 0 ? '+' : '') + t.delta_ors_medio.toFixed(1) : '—'}
                 </td>

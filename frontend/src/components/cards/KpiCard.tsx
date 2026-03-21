@@ -8,6 +8,8 @@ interface KpiCardProps {
   format?: (v: number) => string
   icon: LucideIcon
   index: number
+  secondary?: string
+  secondaryWarning?: boolean
 }
 
 function useCountUp(target: number, duration = 800) {
@@ -27,7 +29,7 @@ function useCountUp(target: number, duration = 800) {
   return current
 }
 
-export function KpiCard({ label, value, format, icon: Icon, index }: KpiCardProps) {
+export function KpiCard({ label, value, format, icon: Icon, index, secondary, secondaryWarning }: KpiCardProps) {
   const animated = useCountUp(value)
   const display = format ? format(animated) : Math.round(animated).toLocaleString('pt-BR')
 
@@ -45,6 +47,11 @@ export function KpiCard({ label, value, format, icon: Icon, index }: KpiCardProp
       <p className="text-3xl font-bold font-mono text-stone-900 dark:text-stone-50">
         {display}
       </p>
+      {secondary && (
+        <p className={`text-xs mt-1 ${secondaryWarning ? 'text-red-500' : 'text-stone-400'}`}>
+          {secondary}
+        </p>
+      )}
     </motion.div>
   )
 }

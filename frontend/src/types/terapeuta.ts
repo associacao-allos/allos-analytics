@@ -1,3 +1,5 @@
+import type { ConsultasPorPaciente, FluxoPacientes } from './dashboard'
+
 export interface TerapeutaResumo {
   id: number
   nome: string
@@ -7,8 +9,13 @@ export interface TerapeutaResumo {
   pacientes_ativos: number
   consultas_total: number
   consultas_realizadas: number
-  consultas_por_paciente_mes: number
+  consultas_por_paciente: ConsultasPorPaciente
   delta_ors_medio: number | null
+  pct_pagamento_mes: number
+  pacientes_pagaram: number
+  pacientes_nao_pagaram: number
+  pacientes_consolidados: number
+  pct_consolidados: number
 }
 
 export interface TerapeutasResponse {
@@ -54,10 +61,17 @@ export interface TerapeutaDetalhe {
   consultas_total: number
   consultas_realizadas: number
   taxa_realizacao: number
-  consultas_por_paciente_mes: number
+  consultas_por_paciente: ConsultasPorPaciente
   delta_ors_medio: number | null
   ors_medio: number | null
   receita_total: number
+  pct_pagamento_mes: number
+  pacientes_pagaram: number
+  pacientes_nao_pagaram: number
+  fluxo_pacientes: FluxoPacientes
+  tempo_primeira_sessao_dias: number | null
+  pacientes_consolidados: number
+  pct_consolidados: number
   timeline: TimelineItem[]
   desfechos: Desfechos
   ors_dimensoes: ORSDimensoes

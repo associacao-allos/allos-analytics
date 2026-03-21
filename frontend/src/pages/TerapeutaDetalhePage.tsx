@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  CalendarCheck, Activity, Heart, DollarSign,
+  CalendarCheck, Activity, Heart, DollarSign, CreditCard, ShieldCheck, Clock, ArrowUpDown,
 } from 'lucide-react'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -60,6 +60,7 @@ export function TerapeutaDetalhePage() {
   }
 
   const timelineForAreaChart = data.timeline.map((t) => ({ mes: t.mes, consultas: t.consultas, receita: t.receita }))
+  const fluxo = data.fluxo_pacientes
 
   return (
     <PageContainer>
@@ -88,26 +89,90 @@ export function TerapeutaDetalhePage() {
           transition={{ duration: 0.2 }}
         >
           {activeTab === 'Visão geral' && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="relative">
-                <KpiCard label="Consultas" value={data.consultas_total} icon={CalendarCheck} index={0} />
-                <div className="absolute bottom-3 right-3">
-                  <SparklineChart data={data.timeline.map((t) => t.consultas)} />
+            <div className="space-y-6">
+              {/* KPI cards - 2 rows */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="relative">
+                  <KpiCard label="Consultas" value={data.consultas_total} icon={CalendarCheck} index={0} />
+                  <div className="absolute bottom-3 right-3">
+                    <SparklineChart data={data.timeline.map((t) => t.consultas)} />
+                  </div>
+                </div>
+                <KpiCard
+                  label="Cons./pac./mês (anterior)"
+                  value={data.consultas_por_paciente.mes_anterior}
+                  format={(v) => v.toFixed(1)}
+                  icon={Activity}
+                  index={1}
+                  secondary={`${data.consultas_por_paciente.mes_atual.toFixed(1)} (parcial)`}
+                />
+                <div className="relative">
+                  <KpiCard label="Delta ORS" value={data.delta_ors_medio ?? 0} format={(v) => (v >= 0 ? '+' : '') + v.toFixed(2)} icon={Heart} index={2} />
+                  <div className="absolute bottom-3 right-3">
+                    <SparklineChart data={data.timeline.map((t) => t.ors_medio ?? 0)} color={CHART_COLORS.tertiary} />
+                  </div>
+                </div>
+                <div className="relative">
+                  <KpiCard label="Receita total" value={data.receita_total} format={formatCurrency} icon={DollarSign} index={3} />
+                  <div className="absolute bottom-3 right-3">
+                    <SparklineChart data={data.timeline.map((t) => t.receita)} color={CHART_COLORS.secondary} />
+                  </div>
                 </div>
               </div>
-              <div className="relative">
-                <KpiCard label="Cons./pac./mês" value={data.consultas_por_paciente_mes} format={(v) => v.toFixed(1)} icon={Activity} index={1} />
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <KpiCard
+                  label="% Pagamento"
+                  value={data.pct_pagamento_mes}
+                  format={(v) => v.toFixed(1) + '%'}
+                  icon={CreditCard}
+                  index={4}
+                  secondary={`${data.pacientes_nao_pagaram} não pagaram`}
+                  secondaryWarning={data.pacientes_nao_pagaram > 0}
+                />
+                <KpiCard
+                  label="Consolidados"
+                  value={data.pacientes_consolidados}
+                  icon={ShieldCheck}
+                  index={5}
+                  secondary={`${data.pct_consolidados.toFixed(1)}% dos ativos`}
+                />
+                <KpiCard
+                  label="Tempo 1ª sessão"
+                  value={data.tempo_primeira_sessao_dias ?? 0}
+                  format={(v) => v > 0 ? v.toFixed(1) + 'd' : '—'}
+                  icon={Clock}
+                  index={6}
+                />
               </div>
-              <div className="relative">
-                <KpiCard label="Delta ORS" value={data.delta_ors_medio ?? 0} format={(v) => (v >= 0 ? '+' : '') + v.toFixed(2)} icon={Heart} index={2} />
-                <div className="absolute bottom-3 right-3">
-                  <SparklineChart data={data.timeline.map((t) => t.ors_medio ?? 0)} color={CHART_COLORS.tertiary} />
+
+              {/* Fluxo de pacientes */}
+              <div className={CARD_CLASS}>
+                <div className="flex items-center gap-2 mb-4">
+                  <ArrowUpDown className="w-5 h-5 text-primary-600 dark:text-primary-400" />
+                  <h3 className="text-sm font-medium text-stone-500 dark:text-stone-400">Fluxo de pacientes</h3>
                 </div>
-              </div>
-              <div className="relative">
-                <KpiCard label="Receita total" value={data.receita_total} format={formatCurrency} icon={DollarSign} index={3} />
-                <div className="absolute bottom-3 right-3">
-                  <SparklineChart data={data.timeline.map((t) => t.receita)} color={CHART_COLORS.secondary} />
+                <div className="grid grid-cols-3 gap-4">
+                  {([
+                    { key: 'dois_meses_atras' as const, label: '2 meses atrás' },
+                    { key: 'mes_anterior' as const, label: 'Mês anterior' },
+                    { key: 'mes_atual' as const, label: 'Mês atual (parcial)' },
+                  ]).map(({ key, label }) => {
+                    const m = fluxo[key]
+                    return (
+                      <div key={key} className="text-center">
+                        <p className="text-xs text-stone-400 mb-2">{label}</p>
+                        <div className="flex justify-center gap-3 text-sm">
+                          <span className="text-emerald-600">+{m.entradas}</span>
+                          <span className="text-amber-600">-{m.altas} alta</span>
+                          <span className="text-red-500">-{m.desistencias} desist.</span>
+                        </div>
+                        <p className={`text-lg font-bold font-mono mt-1 ${m.saldo >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                          saldo: {m.saldo >= 0 ? '+' : ''}{m.saldo}
+                        </p>
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
             </div>

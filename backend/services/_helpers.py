@@ -1,6 +1,60 @@
 """Helpers compartilhados entre services."""
-from sqlalchemy import select, func, text, literal_column
-from models import Avaliacao
+from sqlalchemy import select, func, text, literal_column, extract, and_
+from models import Avaliacao, Paciente, Consulta, Pagamento, AltaDesistencia
+
+# pk_terapeuta do registro "Sem Terapeuta" — pacientes vinculados a ele são inativos
+SEM_TERAPEUTA_ID = 73
+
+# Origem que indica reencaminhamento (excluir do tempo até 1ª sessão)
+ORIGEM_REENCAMINHAMENTO = "REENCAMINHADO"
+
+
+def paciente_ativo_filter():
+    """Paciente ativo = fk_terapeuta != 'Sem Terapeuta' (pk=73)."""
+    return Paciente.fk_terapeuta != SEM_TERAPEUTA_ID
+
+
+def _month_year_filter(date_col, months_ago: int = 0):
+    """Filter for a specific month relative to current date.
+    months_ago=0 → current month, 1 → previous month, etc."""
+    target = func.current_date() - text(f"interval '{months_ago} months'")
+    return and_(
+        extract("month", date_col) == extract("month", target),
+        extract("year", date_col) == extract("year", target),
+    )
+
+
+def consultas_por_paciente_mes_subquery(*, terapeuta_id: int | None = None, months_ago: int = 0):
+    """Consultas realizadas / pacientes ativos para um mês específico.
+    Returns a scalar select."""
+    target = func.current_date() - text(f"interval '{months_ago} months'")
+
+    cons_q = select(func.count()).where(
+        Consulta.is_realizado == True,
+        extract("month", Consulta.dat_consulta) == extract("month", target),
+        extract("year", Consulta.dat_consulta) == extract("year", target),
+    )
+    if terapeuta_id is not None:
+        cons_q = cons_q.where(Consulta.fk_terapeuta == terapeuta_id)
+
+    return cons_q
+
+
+def pagamento_mes_subquery(*, terapeuta_id: int | None = None):
+    """Pacientes with payment in current month."""
+    now_month = extract("month", func.current_date())
+    now_year = extract("year", func.current_date())
+
+    q = (
+        select(func.count(func.distinct(Pagamento.fk_paciente_id)))
+        .where(
+            extract("month", Pagamento.dat_pagamento) == now_month,
+            extract("year", Pagamento.dat_pagamento) == now_year,
+        )
+    )
+    if terapeuta_id is not None:
+        q = q.where(Pagamento.fk_terapeuta_id == terapeuta_id)
+    return q
 
 
 def delta_ors_subquery(*, by_terapeuta: bool = False):
