@@ -18,7 +18,6 @@ import { SparklineChart } from '../components/charts/SparklineChart'
 import { ConsultasAreaChart } from '../components/charts/ConsultasAreaChart'
 import { ConsultasHeatmap } from '../components/charts/ConsultasHeatmap'
 import { OrsRadarChart } from '../components/charts/OrsRadarChart'
-import { CompetenciasRadarChart } from '../components/charts/CompetenciasRadarChart'
 import { DesfechosChart } from '../components/charts/DesfechosChart'
 import { ReceitaAreaChart } from '../components/charts/ReceitaAreaChart'
 import { NfsDonutChart } from '../components/charts/NfsDonutChart'
@@ -27,20 +26,17 @@ import { formatCurrency, formatMonth } from '../utils/formatters'
 import { CHART_COLORS } from '../utils/colors'
 import { TOOLTIP_STYLE, CARD_CLASS, TICK_STYLE } from '../utils/chartStyles'
 import api from '../api/client'
-import type { CompetenciasResponse } from '../types/competencias'
 
-const tabs = ['Visão geral', 'Consultas', 'Resultados', 'Competências', 'Financeiro']
+const tabs = ['Visão geral', 'Consultas', 'Resultados', 'Financeiro']
 
 export function TerapeutaDetalhePage() {
   const { id } = useParams<{ id: string }>()
   const { data, loading } = useTerapeutaDetalhe(Number(id))
   const [activeTab, setActiveTab] = useState(tabs[0])
-  const [compData, setCompData] = useState<CompetenciasResponse | null>(null)
   const [nfsData, setNfsData] = useState<{ status: string | null; count: number }[]>([])
 
   useEffect(() => {
     if (!id) return
-    api.get<CompetenciasResponse>(`/competencias/${id}`).then((r) => setCompData(r.data)).catch(() => {})
     api.get(`/financeiro`, { params: { terapeuta_id: id } }).then((r) => setNfsData(r.data.nfs_status)).catch(() => {})
   }, [id])
 
@@ -142,16 +138,6 @@ export function TerapeutaDetalhePage() {
                 </ResponsiveContainer>
               </div>
               <DesfechosChart data={data.desfechos} />
-            </div>
-          )}
-
-          {activeTab === 'Competências' && (
-            <div>
-              {compData ? (
-                <CompetenciasRadarChart scores={compData.scores} mediaGeral={compData.media_geral} />
-              ) : (
-                <ChartSkeleton />
-              )}
             </div>
           )}
 

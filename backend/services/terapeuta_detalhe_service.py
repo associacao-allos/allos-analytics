@@ -3,16 +3,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 from models import (
     Terapeuta, Associado, Nucleo, Abordagem, Modalidade,
-    Paciente, Consulta, Avaliacao, Pagamento, AltaDesistencia, Selecao,
+    Paciente, Consulta, Avaliacao, Pagamento, AltaDesistencia,
 )
-from services._helpers import delta_ors_subquery
-
-DIMENSOES = [
-    "estagio_mudanca", "estrutura", "encerramento", "acolhimento",
-    "seguranca_terapeuta", "seguranca_metodo", "aprofundar",
-    "hipoteses", "interpretacao", "frase_timing", "corpo_setting",
-    "insight_potencia",
-]
+from services._helpers import delta_ors_subquery, SEM_TERAPEUTA_ID
 
 INTERVAL_12M = text("interval '12 months'")
 
@@ -51,14 +44,14 @@ async def get_terapeuta_detalhe(db: AsyncSession, terapeuta_id: int) -> dict | N
 
     fk_associado = row.fk_associado
 
-    # Pacientes ativos = pacientes cujo terapeuta é ativo
-    if row.is_active:
+    # Pacientes ativos = pacientes deste terapeuta (exceto "Sem Terapeuta")
+    if terapeuta_id == SEM_TERAPEUTA_ID:
+        pac_ativos = 0
+    else:
         pac_ativos = await db.scalar(
             select(func.count()).select_from(Paciente)
             .where(Paciente.fk_terapeuta == terapeuta_id)
         ) or 0
-    else:
-        pac_ativos = 0
 
     # Consultas totais e realizadas
     cons_row = (await db.execute(
@@ -168,16 +161,6 @@ async def get_terapeuta_detalhe(db: AsyncSession, terapeuta_id: int) -> dict | N
             "receita": timeline_receita.get(t.mes, 0.0),
         })
 
-    # Competências
-    comp_row = (await db.execute(
-        select(*[func.avg(getattr(Selecao, d)).label(d) for d in DIMENSOES])
-        .where(Selecao.fk_associado_avaliado == fk_associado)
-    )).one()
-    competencias = {
-        d: round(float(getattr(comp_row, d)), 2) if getattr(comp_row, d) is not None else None
-        for d in DIMENSOES
-    }
-
     # Desfechos
     alta_row = (await db.execute(
         select(
@@ -217,7 +200,6 @@ async def get_terapeuta_detalhe(db: AsyncSession, terapeuta_id: int) -> dict | N
         "ors_medio": round(float(ors_medio), 2) if ors_medio is not None else None,
         "receita_total": float(receita_total or 0),
         "timeline": timeline,
-        "competencias": competencias,
         "desfechos": {
             "altas": alta_row.altas,
             "desistencias": alta_row.desistencias,

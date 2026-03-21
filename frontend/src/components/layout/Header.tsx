@@ -8,7 +8,6 @@ const pageTitles: Record<string, string> = {
   '/terapeutas': 'Terapeutas',
   '/comparativo': 'Comparativo',
   '/resultados': 'Resultados Clínicos',
-  '/competencias': 'Competências',
   '/financeiro': 'Financeiro',
   '/login': 'Login',
 }

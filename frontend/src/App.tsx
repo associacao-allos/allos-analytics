@@ -7,7 +7,6 @@ import { TerapeutasPage } from './pages/TerapeutasPage'
 import { TerapeutaDetalhePage } from './pages/TerapeutaDetalhePage'
 import { ComparativoPage } from './pages/ComparativoPage'
 import { ResultadosPage } from './pages/ResultadosPage'
-import { CompetenciasPage } from './pages/CompetenciasPage'
 import { FinanceiroPage } from './pages/FinanceiroPage'
 
 function App() {
@@ -21,7 +20,6 @@ function App() {
           <Route path="/terapeutas/:id" element={<TerapeutaDetalhePage />} />
           <Route path="/comparativo" element={<ComparativoPage />} />
           <Route path="/resultados" element={<ResultadosPage />} />
-          <Route path="/competencias" element={<CompetenciasPage />} />
           <Route path="/financeiro" element={<FinanceiroPage />} />
         </Route>
       </Routes>

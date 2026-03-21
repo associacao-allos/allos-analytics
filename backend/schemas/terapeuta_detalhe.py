@@ -9,21 +9,6 @@ class TimelineItem(BaseModel):
     receita: float = 0.0
 
 
-class Competencias(BaseModel):
-    estagio_mudanca: float | None = None
-    estrutura: float | None = None
-    encerramento: float | None = None
-    acolhimento: float | None = None
-    seguranca_terapeuta: float | None = None
-    seguranca_metodo: float | None = None
-    aprofundar: float | None = None
-    hipoteses: float | None = None
-    interpretacao: float | None = None
-    frase_timing: float | None = None
-    corpo_setting: float | None = None
-    insight_potencia: float | None = None
-
-
 class MotivoCount(BaseModel):
     motivo: str | None
     count: int
@@ -60,6 +45,5 @@ class TerapeutaDetalheResponse(BaseModel):
     ors_medio: float | None = None
     receita_total: float = 0.0
     timeline: list[TimelineItem] = []
-    competencias: Competencias = Competencias()
     desfechos: Desfechos = Desfechos()
     ors_dimensoes: ORSDimensoes = ORSDimensoes()

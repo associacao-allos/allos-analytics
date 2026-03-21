@@ -15,21 +15,6 @@ export interface TerapeutasResponse {
   terapeutas: TerapeutaResumo[]
 }
 
-export interface Competencias {
-  estagio_mudanca: number | null
-  estrutura: number | null
-  encerramento: number | null
-  acolhimento: number | null
-  seguranca_terapeuta: number | null
-  seguranca_metodo: number | null
-  aprofundar: number | null
-  hipoteses: number | null
-  interpretacao: number | null
-  frase_timing: number | null
-  corpo_setting: number | null
-  insight_potencia: number | null
-}
-
 export interface ORSDimensoes {
   individual: number | null
   interpessoal: number | null
@@ -74,7 +59,6 @@ export interface TerapeutaDetalhe {
   ors_medio: number | null
   receita_total: number
   timeline: TimelineItem[]
-  competencias: Competencias
   desfechos: Desfechos
   ors_dimensoes: ORSDimensoes
 }

@@ -3,7 +3,6 @@ import { PageContainer } from '../components/ui/PageContainer'
 import { ChipSelector } from '../components/ui/ChipSelector'
 import { ChartSkeleton } from '../components/charts/ChartSkeleton'
 import { GroupedBarChart } from '../components/charts/GroupedBarChart'
-import { RadarOverlayChart } from '../components/charts/RadarOverlayChart'
 import { RankingTable } from '../components/tables/RankingTable'
 import { useComparativo } from '../hooks/useComparativo'
 import { formatCurrency } from '../utils/formatters'
@@ -56,7 +55,6 @@ export function ComparativoPage() {
           <GroupedBarChart data={data.grupos} metric={metricKey} metricLabel={selectedMetric.label} />
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <RadarOverlayChart grupos={data.grupos} />
             <RankingTable
               data={data.grupos}
               metric={metricKey}

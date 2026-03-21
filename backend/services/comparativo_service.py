@@ -3,16 +3,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 from models import (
     Terapeuta, Associado, Nucleo, Abordagem, Clinica, Modalidade,
-    Paciente, Consulta, Avaliacao, Pagamento, Selecao,
+    Paciente, Consulta, Avaliacao, Pagamento,
 )
-from services._helpers import delta_ors_subquery
-
-DIMENSOES = [
-    "estagio_mudanca", "estrutura", "encerramento", "acolhimento",
-    "seguranca_terapeuta", "seguranca_metodo", "aprofundar",
-    "hipoteses", "interpretacao", "frase_timing", "corpo_setting",
-    "insight_potencia",
-]
+from services._helpers import delta_ors_subquery, paciente_ativo_filter, SEM_TERAPEUTA_ID
 
 GRUPO_MAP = {
     "nucleo": (Nucleo, Terapeuta.fk_nucleo, Nucleo.pk_nucleo, Nucleo.nucleo),
@@ -48,7 +41,7 @@ async def get_comparativo(db: AsyncSession, grupo_por: str) -> list[dict]:
     for r in ter_rows:
         grupos[r.grupo] = {"grupo": r.grupo, "n_terapeutas": r.n_terapeutas}
 
-    # Pacientes ativos médio por grupo (paciente ativo = terapeuta ativo)
+    # Pacientes ativos médio por grupo (paciente ativo = fk_terapeuta != Sem Terapeuta)
     pac_rows = (await db.execute(
         select(
             nome_col.label("grupo"),
@@ -57,7 +50,7 @@ async def get_comparativo(db: AsyncSession, grupo_por: str) -> list[dict]:
         .select_from(Paciente)
         .join(Terapeuta, Paciente.fk_terapeuta == Terapeuta.pk_terapeuta)
         .join(model, fk_col == pk_col)
-        .where(Terapeuta.is_active == True)
+        .where(paciente_ativo_filter())
         .group_by(nome_col)
     )).all()
     pac_by_grupo = {}
@@ -126,31 +119,12 @@ async def get_comparativo(db: AsyncSession, grupo_por: str) -> list[dict]:
             n = grupos[r.grupo]["n_terapeutas"]
             grupos[r.grupo]["receita_media"] = round(float(r.receita_total or 0) / max(n, 1), 2)
 
-    # Competências médias por grupo
-    comp_cols = [func.avg(getattr(Selecao, d)).label(d) for d in DIMENSOES]
-    comp_rows = (await db.execute(
-        select(nome_col.label("grupo"), *comp_cols)
-        .select_from(Selecao)
-        .join(Associado, Selecao.fk_associado_avaliado == Associado.pk_associado)
-        .join(Terapeuta, Terapeuta.fk_associado == Associado.pk_associado)
-        .join(model, fk_col == pk_col)
-        .where(Terapeuta.is_active == True)
-        .group_by(nome_col)
-    )).all()
-    for r in comp_rows:
-        if r.grupo in grupos:
-            grupos[r.grupo]["competencias_medias"] = {
-                d: round(float(getattr(r, d)), 2) if getattr(r, d) is not None else None
-                for d in DIMENSOES
-            }
-
     result = []
     for g in grupos.values():
         g.setdefault("pacientes_ativos_media", 0.0)
         g.setdefault("consultas_por_paciente_mes_media", 0.0)
         g.setdefault("delta_ors_medio", None)
         g.setdefault("receita_media", 0.0)
-        g.setdefault("competencias_medias", {d: None for d in DIMENSOES})
         result.append(g)
 
     return sorted(result, key=lambda x: x["grupo"] or "")
@@ -173,7 +147,7 @@ async def _comparativo_decano(db: AsyncSession) -> list[dict]:
     for r in ter_rows:
         grupos[r.grupo] = {"grupo": r.grupo, "n_terapeutas": r.n_terapeutas}
 
-    # Pacientes ativos (paciente ativo = terapeuta ativo)
+    # Pacientes ativos (paciente ativo = fk_terapeuta != Sem Terapeuta)
     pac_rows = (await db.execute(
         select(
             DecanoAssoc.nome.label("grupo"),
@@ -182,7 +156,7 @@ async def _comparativo_decano(db: AsyncSession) -> list[dict]:
         .select_from(Paciente)
         .join(Terapeuta, Paciente.fk_terapeuta == Terapeuta.pk_terapeuta)
         .join(DecanoAssoc, Terapeuta.fk_decano == DecanoAssoc.pk_associado)
-        .where(Terapeuta.is_active == True)
+        .where(paciente_ativo_filter())
         .group_by(DecanoAssoc.nome)
     )).all()
     pac_by_grupo = {}
@@ -251,31 +225,12 @@ async def _comparativo_decano(db: AsyncSession) -> list[dict]:
             n = grupos[r.grupo]["n_terapeutas"]
             grupos[r.grupo]["receita_media"] = round(float(r.receita_total or 0) / max(n, 1), 2)
 
-    # Competências
-    comp_cols = [func.avg(getattr(Selecao, d)).label(d) for d in DIMENSOES]
-    comp_rows = (await db.execute(
-        select(DecanoAssoc.nome.label("grupo"), *comp_cols)
-        .select_from(Selecao)
-        .join(Associado, Selecao.fk_associado_avaliado == Associado.pk_associado)
-        .join(Terapeuta, Terapeuta.fk_associado == Associado.pk_associado)
-        .join(DecanoAssoc, Terapeuta.fk_decano == DecanoAssoc.pk_associado)
-        .where(Terapeuta.is_active == True)
-        .group_by(DecanoAssoc.nome)
-    )).all()
-    for r in comp_rows:
-        if r.grupo in grupos:
-            grupos[r.grupo]["competencias_medias"] = {
-                d: round(float(getattr(r, d)), 2) if getattr(r, d) is not None else None
-                for d in DIMENSOES
-            }
-
     result = []
     for g in grupos.values():
         g.setdefault("pacientes_ativos_media", 0.0)
         g.setdefault("consultas_por_paciente_mes_media", 0.0)
         g.setdefault("delta_ors_medio", None)
         g.setdefault("receita_media", 0.0)
-        g.setdefault("competencias_medias", {d: None for d in DIMENSOES})
         result.append(g)
 
     return sorted(result, key=lambda x: x["grupo"] or "")

@@ -5,7 +5,6 @@ import {
   Users,
   GitCompareArrows,
   Heart,
-  Award,
   DollarSign,
   ChevronLeft,
   ChevronRight,
@@ -17,7 +16,6 @@ const navItems = [
   { to: '/terapeutas', label: 'Terapeutas', icon: Users },
   { to: '/comparativo', label: 'Comparativo', icon: GitCompareArrows },
   { to: '/resultados', label: 'Resultados', icon: Heart },
-  { to: '/competencias', label: 'Competências', icon: Award },
   { to: '/financeiro', label: 'Financeiro', icon: DollarSign },
 ]
 
