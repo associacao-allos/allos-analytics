@@ -4,15 +4,13 @@ from models import (
     Terapeuta, Associado, Paciente, Consulta, Pagamento, Avaliacao, AltaDesistencia,
 )
 from services._helpers import (
-    paciente_ativo_filter, paciente_pagamento_filter,
+    paciente_ativo_filter, paciente_pagamento_filter, compute_pct_pagamento_3meses,
     delta_ors_subquery, SEM_TERAPEUTA_ID, CAPTACOES_IGNORAR_PAGAMENTO,
 )
 
 
 async def get_supervisao_terapeutas(db: AsyncSession) -> list[dict]:
     """Lista de terapeutas ativos com métricas resumidas para supervisão."""
-    now_month = extract("month", func.current_date())
-    now_year = extract("year", func.current_date())
 
     # Pacientes ativos por terapeuta
     pac_sub = (
@@ -58,21 +56,31 @@ async def get_supervisao_terapeutas(db: AsyncSession) -> list[dict]:
     # Delta ORS médio por terapeuta
     delta_sub = delta_ors_subquery(by_terapeuta=True)
 
-    # Pagamento mês atual por terapeuta (excl. Prefeitura)
-    pag_sub = (
-        select(
-            Pagamento.fk_terapeuta_id.label("fk_terapeuta"),
-            func.count(func.distinct(Pagamento.fk_paciente_id)).label("pacientes_pagaram"),
+    # Pagamento por terapeuta (3 meses, excl. Prefeitura)
+    def _pag_mes(months_ago: int, suffix: str):
+        target = func.current_date() - text(f"interval '{months_ago} months'")
+        return (
+            select(
+                Pagamento.fk_terapeuta_id.label("fk_terapeuta"),
+                func.count(func.distinct(Pagamento.fk_paciente_id)).label(f"pagaram_{suffix}"),
+            )
+            .join(Paciente, Paciente.pk_paciente == Pagamento.fk_paciente_id)
+            .where(
+                extract("month", Pagamento.dat_pagamento) == extract("month", target),
+                extract("year", Pagamento.dat_pagamento) == extract("year", target),
+                paciente_pagamento_filter(),
+            )
+            .group_by(Pagamento.fk_terapeuta_id)
+            .subquery()
         )
-        .join(Paciente, Paciente.pk_paciente == Pagamento.fk_paciente_id)
-        .where(
-            extract("month", Pagamento.dat_pagamento) == now_month,
-            extract("year", Pagamento.dat_pagamento) == now_year,
-            paciente_pagamento_filter(),
-        )
-        .group_by(Pagamento.fk_terapeuta_id)
-        .subquery()
-    )
+
+    pag_m0 = _pag_mes(0, "m0")
+    pag_m1 = _pag_mes(1, "m1")
+    pag_m2 = _pag_mes(2, "m2")
+
+    # Fluxo mês atual
+    now_month = extract("month", func.current_date())
+    now_year = extract("year", func.current_date())
 
     # Fluxo mês atual: entradas
     entradas_sub = (
@@ -163,7 +171,9 @@ async def get_supervisao_terapeutas(db: AsyncSession) -> list[dict]:
             func.coalesce(cons_m0.c.realizadas, 0).label("realizadas_m0"),
             func.coalesce(cons_m1.c.realizadas, 0).label("realizadas_m1"),
             delta_sub.c.delta_ors_medio,
-            func.coalesce(pag_sub.c.pacientes_pagaram, 0).label("pacientes_pagaram"),
+            func.coalesce(pag_m0.c.pagaram_m0, 0).label("pagaram_m0"),
+            func.coalesce(pag_m1.c.pagaram_m1, 0).label("pagaram_m1"),
+            func.coalesce(pag_m2.c.pagaram_m2, 0).label("pagaram_m2"),
             func.coalesce(entradas_sub.c.entradas, 0).label("entradas"),
             func.coalesce(fluxo_sub.c.altas, 0).label("altas"),
             func.coalesce(fluxo_sub.c.desistencias, 0).label("desistencias"),
@@ -175,7 +185,9 @@ async def get_supervisao_terapeutas(db: AsyncSession) -> list[dict]:
         .outerjoin(cons_m0, Terapeuta.pk_terapeuta == cons_m0.c.fk_terapeuta)
         .outerjoin(cons_m1, Terapeuta.pk_terapeuta == cons_m1.c.fk_terapeuta)
         .outerjoin(delta_sub, Terapeuta.pk_terapeuta == delta_sub.c.fk_terapeuta)
-        .outerjoin(pag_sub, Terapeuta.pk_terapeuta == pag_sub.c.fk_terapeuta)
+        .outerjoin(pag_m0, Terapeuta.pk_terapeuta == pag_m0.c.fk_terapeuta)
+        .outerjoin(pag_m1, Terapeuta.pk_terapeuta == pag_m1.c.fk_terapeuta)
+        .outerjoin(pag_m2, Terapeuta.pk_terapeuta == pag_m2.c.fk_terapeuta)
         .outerjoin(entradas_sub, Terapeuta.pk_terapeuta == entradas_sub.c.fk_terapeuta)
         .outerjoin(fluxo_sub, Terapeuta.pk_terapeuta == fluxo_sub.c.fk_terapeuta)
         .outerjoin(alerta_sub, Terapeuta.pk_terapeuta == alerta_sub.c.fk_terapeuta)
@@ -193,8 +205,9 @@ async def get_supervisao_terapeutas(db: AsyncSession) -> list[dict]:
     for r in rows:
         pac = r.pacientes_ativos or 0
         pac_pag = r.pacientes_ativos_pag or 0
-        pagaram = r.pacientes_pagaram or 0
-        pct_pag = round(pagaram / max(pac_pag, 1) * 100, 1)
+        pagaram_m0 = r.pagaram_m0 or 0
+        pagaram_m1 = r.pagaram_m1 or 0
+        pagaram_m2 = r.pagaram_m2 or 0
         entradas = r.entradas or 0
         altas = r.altas or 0
         desistencias = r.desistencias or 0
@@ -207,7 +220,13 @@ async def get_supervisao_terapeutas(db: AsyncSession) -> list[dict]:
                 "mes_atual": round((r.realizadas_m0 or 0) / max(pac, 1), 1),
                 "mes_anterior": round((r.realizadas_m1 or 0) / max(pac, 1), 1),
             },
-            "pct_pagamento_mes": pct_pag,
+            "pct_pagamento": {
+                "mes_atual": round(pagaram_m0 / max(pac_pag, 1) * 100, 1),
+                "mes_anterior": round(pagaram_m1 / max(pac_pag, 1) * 100, 1),
+                "dois_meses_atras": round(pagaram_m2 / max(pac_pag, 1) * 100, 1),
+                "pacientes_pagaram_mes_atual": pagaram_m0,
+                "pacientes_nao_pagaram_mes_atual": max(pac_pag - pagaram_m0, 0),
+            },
             "delta_ors_medio": round(float(r.delta_ors_medio), 2) if r.delta_ors_medio is not None else None,
             "fluxo_mes": {
                 "entradas": entradas,
@@ -242,6 +261,8 @@ async def get_supervisao_pacientes(db: AsyncSession, terapeuta_id: int) -> dict 
     now_year = extract("year", func.current_date())
 
     # --- Resumo do terapeuta ---
+    # % Pagamento (3 meses)
+    pct_pagamento = await compute_pct_pagamento_3meses(db, terapeuta_id=terapeuta_id)
     pac_ativos = await db.scalar(
         select(func.count()).select_from(Paciente)
         .where(Paciente.fk_terapeuta == terapeuta_id, paciente_ativo_filter())
@@ -271,19 +292,6 @@ async def get_supervisao_pacientes(db: AsyncSession, terapeuta_id: int) -> dict 
     delta_ors = await db.scalar(
         select(delta_sub.c.delta_ors_medio).where(delta_sub.c.fk_terapeuta == terapeuta_id)
     )
-
-    # % Pagamento mês
-    pacientes_pagaram = await db.scalar(
-        select(func.count(func.distinct(Pagamento.fk_paciente_id)))
-        .join(Paciente, Paciente.pk_paciente == Pagamento.fk_paciente_id)
-        .where(
-            Pagamento.fk_terapeuta_id == terapeuta_id,
-            extract("month", Pagamento.dat_pagamento) == now_month,
-            extract("year", Pagamento.dat_pagamento) == now_year,
-            paciente_pagamento_filter(),
-        )
-    ) or 0
-    pct_pagamento = round(pacientes_pagaram / max(pac_ativos_pag, 1) * 100, 1)
 
     # Fluxo mês atual
     entradas = await db.scalar(
@@ -429,7 +437,7 @@ async def get_supervisao_pacientes(db: AsyncSession, terapeuta_id: int) -> dict 
         "resumo": {
             "pacientes_ativos": pac_ativos,
             "consultas_por_paciente_mes": cons_por_pac,
-            "pct_pagamento_mes": pct_pagamento,
+            "pct_pagamento": pct_pagamento,
             "delta_ors_medio": round(float(delta_ors), 2) if delta_ors is not None else None,
             "fluxo_mes": {
                 "entradas": entradas,

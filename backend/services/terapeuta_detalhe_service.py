@@ -6,7 +6,8 @@ from models import (
     Paciente, Consulta, Avaliacao, Pagamento, AltaDesistencia,
 )
 from services._helpers import (
-    delta_ors_subquery, SEM_TERAPEUTA_ID, ORIGEM_REENCAMINHAMENTO,
+    delta_ors_subquery, paciente_pagamento_filter, compute_pct_pagamento_3meses,
+    SEM_TERAPEUTA_ID, ORIGEM_REENCAMINHAMENTO,
 )
 
 INTERVAL_12M = text("interval '12 months'")
@@ -47,10 +48,15 @@ async def get_terapeuta_detalhe(db: AsyncSession, terapeuta_id: int) -> dict | N
     # Pacientes ativos
     if terapeuta_id == SEM_TERAPEUTA_ID:
         pac_ativos = 0
+        pac_ativos_pag = 0
     else:
         pac_ativos = await db.scalar(
             select(func.count()).select_from(Paciente)
             .where(Paciente.fk_terapeuta == terapeuta_id)
+        ) or 0
+        pac_ativos_pag = await db.scalar(
+            select(func.count()).select_from(Paciente)
+            .where(Paciente.fk_terapeuta == terapeuta_id, paciente_pagamento_filter())
         ) or 0
 
     # Consultas totais e realizadas
@@ -107,18 +113,8 @@ async def get_terapeuta_detalhe(db: AsyncSession, terapeuta_id: int) -> dict | N
         .where(Pagamento.fk_terapeuta_id == terapeuta_id)
     )
 
-    # ── MÉTRICA 2: % Pagamento no mês ──
-    now_month = extract("month", func.current_date())
-    now_year = extract("year", func.current_date())
-    pacientes_pagaram = await db.scalar(
-        select(func.count(func.distinct(Pagamento.fk_paciente_id))).where(
-            Pagamento.fk_terapeuta_id == terapeuta_id,
-            extract("month", Pagamento.dat_pagamento) == now_month,
-            extract("year", Pagamento.dat_pagamento) == now_year,
-        )
-    ) or 0
-    pacientes_nao_pagaram = max(pac_ativos - pacientes_pagaram, 0)
-    pct_pagamento = round(pacientes_pagaram / max(pac_ativos, 1) * 100, 1)
+    # ── MÉTRICA 2: % Pagamento (3 meses) ──
+    pct_pagamento = await compute_pct_pagamento_3meses(db, terapeuta_id=terapeuta_id)
 
     # ── MÉTRICA 3: Fluxo de pacientes ──
     fluxo = {}
@@ -183,11 +179,14 @@ async def get_terapeuta_detalhe(db: AsyncSession, terapeuta_id: int) -> dict | N
     )
 
     # ── MÉTRICA 5: Pacientes consolidados ──
-    # Patients currently assigned to this therapist who paid in 2+ distinct months
+    # Patients currently assigned to this therapist (excl captações Prefeitura) who paid in 2+ distinct months
     consolidados_sub = (
         select(Pagamento.fk_paciente_id)
         .join(Paciente, Paciente.pk_paciente == Pagamento.fk_paciente_id)
-        .where(Paciente.fk_terapeuta == terapeuta_id)
+        .where(
+            Paciente.fk_terapeuta == terapeuta_id,
+            paciente_pagamento_filter(),
+        )
         .group_by(Pagamento.fk_paciente_id)
         .having(func.count(func.distinct(func.date_trunc("month", Pagamento.dat_pagamento))) >= 2)
         .subquery()
@@ -195,7 +194,7 @@ async def get_terapeuta_detalhe(db: AsyncSession, terapeuta_id: int) -> dict | N
     pacientes_consolidados = await db.scalar(
         select(func.count()).select_from(consolidados_sub)
     ) or 0
-    pct_consolidados = round(pacientes_consolidados / max(pac_ativos, 1) * 100, 1)
+    pct_consolidados = round(pacientes_consolidados / max(pac_ativos_pag, 1) * 100, 1)
 
     # Timeline consultas (últimos 12 meses)
     mes_cons = _mes_col(Consulta.dat_consulta)
@@ -289,9 +288,7 @@ async def get_terapeuta_detalhe(db: AsyncSession, terapeuta_id: int) -> dict | N
         "delta_ors_medio": round(float(delta_ors), 2) if delta_ors is not None else None,
         "ors_medio": round(float(ors_medio), 2) if ors_medio is not None else None,
         "receita_total": float(receita_total or 0),
-        "pct_pagamento_mes": pct_pagamento,
-        "pacientes_pagaram": pacientes_pagaram,
-        "pacientes_nao_pagaram": pacientes_nao_pagaram,
+        "pct_pagamento": pct_pagamento,
         "fluxo_pacientes": fluxo,
         "tempo_primeira_sessao_dias": round(float(tempo_avg), 1) if tempo_avg is not None else None,
         "pacientes_consolidados": pacientes_consolidados,

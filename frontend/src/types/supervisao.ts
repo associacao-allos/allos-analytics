@@ -10,12 +10,14 @@ export interface ConsultasPorPacienteMesCurto {
   mes_anterior: number
 }
 
+import type { PctPagamento } from './dashboard'
+
 export interface SupervisaoTerapeutaResumo {
   id: number
   nome: string
   pacientes_ativos: number
   consultas_por_paciente_mes: ConsultasPorPacienteMesCurto
-  pct_pagamento_mes: number
+  pct_pagamento: PctPagamento
   delta_ors_medio: number | null
   fluxo_mes: FluxoMes
   pacientes_em_alerta: number
@@ -41,7 +43,7 @@ export interface ConsultasPorPaciente3Meses {
 export interface SupervisaoResumoTerapeuta {
   pacientes_ativos: number
   consultas_por_paciente_mes: ConsultasPorPaciente3Meses
-  pct_pagamento_mes: number
+  pct_pagamento: PctPagamento
   delta_ors_medio: number | null
   fluxo_mes: FluxoMes
   pacientes_consolidados: number

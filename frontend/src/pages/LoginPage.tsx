@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Navigate } from 'react-router-dom'
 import { Activity, LogIn } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 
@@ -8,8 +8,12 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const { login } = useAuth()
+  const { login, isAuthenticated, user } = useAuth()
   const navigate = useNavigate()
+
+  if (isAuthenticated) {
+    return <Navigate to={user?.role === 'decano' ? '/supervisao' : '/dashboard'} replace />
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -17,7 +21,8 @@ export function LoginPage() {
     setLoading(true)
     try {
       await login(username, password)
-      navigate('/')
+      const role = localStorage.getItem('role')
+      navigate(role === 'decano' ? '/supervisao' : '/dashboard')
     } catch {
       setError('Credenciais inválidas')
     } finally {

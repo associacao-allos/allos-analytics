@@ -1,4 +1,4 @@
-import type { ConsultasPorPaciente, FluxoPacientes } from './dashboard'
+import type { ConsultasPorPaciente, FluxoPacientes, PctPagamento } from './dashboard'
 
 export interface TerapeutaResumo {
   id: number
@@ -11,9 +11,7 @@ export interface TerapeutaResumo {
   consultas_realizadas: number
   consultas_por_paciente: ConsultasPorPaciente
   delta_ors_medio: number | null
-  pct_pagamento_mes: number
-  pacientes_pagaram: number
-  pacientes_nao_pagaram: number
+  pct_pagamento: PctPagamento
   pacientes_consolidados: number
   pct_consolidados: number
 }
@@ -65,9 +63,7 @@ export interface TerapeutaDetalhe {
   delta_ors_medio: number | null
   ors_medio: number | null
   receita_total: number
-  pct_pagamento_mes: number
-  pacientes_pagaram: number
-  pacientes_nao_pagaram: number
+  pct_pagamento: PctPagamento
   fluxo_pacientes: FluxoPacientes
   tempo_primeira_sessao_dias: number | null
   pacientes_consolidados: number

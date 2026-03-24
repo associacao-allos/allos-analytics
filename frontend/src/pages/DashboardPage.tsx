@@ -27,12 +27,12 @@ export function DashboardPage() {
           tooltip: METRIC_TOOLTIPS.cons_pac_mes,
         },
         {
-          label: '% Pagamento',
-          value: data.pct_pagamento_mes,
+          label: '% Pagamento (anterior)',
+          value: data.pct_pagamento.mes_anterior,
           icon: CreditCard,
           format: (v: number) => v.toFixed(1) + '%',
-          secondary: `${data.pacientes_nao_pagaram} não pagaram`,
-          secondaryWarning: data.pacientes_nao_pagaram > 0,
+          secondary: `${data.pct_pagamento.mes_atual.toFixed(1)}% (parcial)`,
+          secondaryWarning: data.pct_pagamento.mes_anterior < 50,
           tooltip: METRIC_TOOLTIPS.pct_pagamento,
         },
         {

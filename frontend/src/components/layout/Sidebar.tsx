@@ -18,7 +18,7 @@ export function Sidebar() {
   const { user } = useAuth()
 
   const navItems = [
-    { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/terapeutas', label: 'Terapeutas', icon: Users },
     ...(user?.role === 'coordenacao' || user?.role === 'decano'
       ? [{ to: '/supervisao', label: 'Supervisão', icon: Eye }]
@@ -48,7 +48,7 @@ export function Sidebar() {
           <NavLink
             key={item.to}
             to={item.to}
-            end={item.to === '/'}
+            end
             className={({ isActive }) =>
               `flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${
                 isActive

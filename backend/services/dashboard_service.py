@@ -2,8 +2,9 @@ from sqlalchemy import select, func, extract, text, Date, cast
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import Terapeuta, Paciente, Consulta, Avaliacao, Pagamento, AltaDesistencia
 from services._helpers import (
-    delta_ors_subquery, paciente_ativo_filter, SEM_TERAPEUTA_ID,
-    ORIGEM_REENCAMINHAMENTO,
+    delta_ors_subquery, paciente_ativo_filter, paciente_pagamento_filter,
+    compute_pct_pagamento_3meses,
+    SEM_TERAPEUTA_ID, ORIGEM_REENCAMINHAMENTO,
 )
 
 
@@ -64,15 +65,15 @@ async def get_dashboard_kpis(db: AsyncSession) -> dict:
         )
     )
 
-    # ── MÉTRICA 2: % Pagamento no mês ──
-    pacientes_pagaram = await db.scalar(
-        select(func.count(func.distinct(Pagamento.fk_paciente_id))).where(
-            extract("month", Pagamento.dat_pagamento) == now_month,
-            extract("year", Pagamento.dat_pagamento) == now_year,
-        )
+    # ── MÉTRICA 2: % Pagamento (3 meses) ──
+    pct_pagamento = await compute_pct_pagamento_3meses(db)
+
+    # Denominador de pagamento para consolidados
+    pacientes_ativos_pag = await db.scalar(
+        select(func.count())
+        .select_from(Paciente)
+        .where(paciente_ativo_filter(), paciente_pagamento_filter())
     ) or 0
-    pacientes_nao_pagaram = max(pacientes_ativos - pacientes_pagaram, 0)
-    pct_pagamento = round(pacientes_pagaram / max(pacientes_ativos, 1) * 100, 1)
 
     # ── MÉTRICA 3: Fluxo de pacientes (global) ──
     fluxo = {}
@@ -133,8 +134,11 @@ async def get_dashboard_kpis(db: AsyncSession) -> dict:
     )
 
     # ── MÉTRICA 5: Pacientes consolidados ──
+    # Paciente ATIVO (excl. captações Prefeitura) com pagamento em 2+ meses distintos
     consolidados_sub = (
         select(Pagamento.fk_paciente_id)
+        .join(Paciente, Paciente.pk_paciente == Pagamento.fk_paciente_id)
+        .where(paciente_ativo_filter(), paciente_pagamento_filter())
         .group_by(Pagamento.fk_paciente_id)
         .having(
             func.count(func.distinct(func.date_trunc("month", Pagamento.dat_pagamento))) >= 2
@@ -144,7 +148,7 @@ async def get_dashboard_kpis(db: AsyncSession) -> dict:
     pacientes_consolidados = await db.scalar(
         select(func.count()).select_from(consolidados_sub)
     ) or 0
-    pct_consolidados = round(pacientes_consolidados / max(pacientes_ativos, 1) * 100, 1)
+    pct_consolidados = round(pacientes_consolidados / max(pacientes_ativos_pag, 1) * 100, 1)
 
     # Trends últimos 12 meses
     month_trunc = func.date_trunc("month", Consulta.dat_consulta)
@@ -191,9 +195,7 @@ async def get_dashboard_kpis(db: AsyncSession) -> dict:
         "delta_ors_medio_global": round(float(delta_ors or 0), 2),
         "ors_medio_global": round(float(ors_medio or 0), 2),
         "receita_mes_atual": float(receita_mes or 0),
-        "pct_pagamento_mes": pct_pagamento,
-        "pacientes_pagaram": pacientes_pagaram,
-        "pacientes_nao_pagaram": pacientes_nao_pagaram,
+        "pct_pagamento": pct_pagamento,
         "fluxo_pacientes": fluxo,
         "tempo_primeira_sessao_dias": round(float(tempo_avg), 1) if tempo_avg is not None else None,
         "pacientes_consolidados": pacientes_consolidados,

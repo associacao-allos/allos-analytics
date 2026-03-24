@@ -1,5 +1,5 @@
-import { Routes, Route } from 'react-router-dom'
-import { AuthProvider } from './contexts/AuthContext'
+import { Routes, Route, Navigate } from 'react-router-dom'
+import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { Layout } from './components/layout/Layout'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
@@ -11,13 +11,26 @@ import { FinanceiroPage } from './pages/FinanceiroPage'
 import { SupervisaoPage } from './pages/SupervisaoPage'
 import { SupervisaoDetalhePage } from './pages/SupervisaoDetalhePage'
 
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth()
+  if (!isAuthenticated) return <Navigate to="/login" replace />
+  return <>{children}</>
+}
+
+function RootRedirect() {
+  const { user } = useAuth()
+  if (user?.role === 'decano') return <Navigate to="/supervisao" replace />
+  return <Navigate to="/dashboard" replace />
+}
+
 function App() {
   return (
     <AuthProvider>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route element={<Layout />}>
-          <Route path="/" element={<DashboardPage />} />
+        <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+          <Route path="/" element={<RootRedirect />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/terapeutas" element={<TerapeutasPage />} />
           <Route path="/terapeutas/:id" element={<TerapeutaDetalhePage />} />
           <Route path="/comparativo" element={<ComparativoPage />} />

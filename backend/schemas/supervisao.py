@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+from schemas.dashboard import PctPagamento
 
 
 class FluxoMes(BaseModel):
@@ -18,7 +19,7 @@ class SupervisaoTerapeutaResumo(BaseModel):
     nome: str
     pacientes_ativos: int
     consultas_por_paciente_mes: ConsultasPorPacienteMesCurto
-    pct_pagamento_mes: float
+    pct_pagamento: PctPagamento = PctPagamento()
     delta_ors_medio: float | None
     fluxo_mes: FluxoMes
     pacientes_em_alerta: int
@@ -44,7 +45,7 @@ class ConsultasPorPaciente3Meses(BaseModel):
 class SupervisaoResumoTerapeuta(BaseModel):
     pacientes_ativos: int
     consultas_por_paciente_mes: ConsultasPorPaciente3Meses
-    pct_pagamento_mes: float
+    pct_pagamento: PctPagamento = PctPagamento()
     delta_ors_medio: float | None
     fluxo_mes: FluxoMes
     pacientes_consolidados: int

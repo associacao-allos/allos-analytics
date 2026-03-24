@@ -124,13 +124,13 @@ export function TerapeutaDetalhePage() {
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <KpiCard
-                  label="% Pagamento"
-                  value={data.pct_pagamento_mes}
+                  label="% Pagamento (anterior)"
+                  value={data.pct_pagamento.mes_anterior}
                   format={(v) => v.toFixed(1) + '%'}
                   icon={CreditCard}
                   index={4}
-                  secondary={`${data.pacientes_nao_pagaram} não pagaram`}
-                  secondaryWarning={data.pacientes_nao_pagaram > 0}
+                  secondary={`${data.pct_pagamento.mes_atual.toFixed(1)}% (parcial)`}
+                  secondaryWarning={data.pct_pagamento.mes_anterior < 50}
                   tooltip={METRIC_TOOLTIPS.pct_pagamento}
                 />
                 <KpiCard

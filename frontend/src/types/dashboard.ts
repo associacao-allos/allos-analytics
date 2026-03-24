@@ -23,6 +23,14 @@ export interface FluxoPacientes {
   dois_meses_atras: FluxoMes
 }
 
+export interface PctPagamento {
+  mes_atual: number
+  mes_anterior: number
+  dois_meses_atras: number
+  pacientes_pagaram_mes_atual: number
+  pacientes_nao_pagaram_mes_atual: number
+}
+
 export interface DashboardData {
   terapeutas_ativos: number
   pacientes_ativos: number
@@ -31,9 +39,7 @@ export interface DashboardData {
   delta_ors_medio_global: number
   ors_medio_global: number
   receita_mes_atual: number
-  pct_pagamento_mes: number
-  pacientes_pagaram: number
-  pacientes_nao_pagaram: number
+  pct_pagamento: PctPagamento
   fluxo_pacientes: FluxoPacientes
   tempo_primeira_sessao_dias: number | null
   pacientes_consolidados: number

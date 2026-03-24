@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from schemas.dashboard import ConsultasPorPaciente, FluxoPacientes
+from schemas.dashboard import ConsultasPorPaciente, FluxoPacientes, PctPagamento
 
 
 class TimelineItem(BaseModel):
@@ -45,9 +45,7 @@ class TerapeutaDetalheResponse(BaseModel):
     delta_ors_medio: float | None = None
     ors_medio: float | None = None
     receita_total: float = 0.0
-    pct_pagamento_mes: float = 0.0
-    pacientes_pagaram: int = 0
-    pacientes_nao_pagaram: int = 0
+    pct_pagamento: PctPagamento = PctPagamento()
     fluxo_pacientes: FluxoPacientes = FluxoPacientes()
     tempo_primeira_sessao_dias: float | None = None
     pacientes_consolidados: int = 0

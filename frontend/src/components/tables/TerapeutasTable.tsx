@@ -25,6 +25,7 @@ const columns: { key: SortField; label: string; tooltip?: string }[] = [
 function getSortValue(t: TerapeutaResumo, field: SortField): string | number | null {
   switch (field) {
     case 'cons_pac_mes': return t.consultas_por_paciente.mes_anterior
+    case 'pct_pagamento_mes': return t.pct_pagamento.mes_anterior
     default: return t[field] as string | number | null
   }
 }
@@ -116,12 +117,10 @@ export function TerapeutasTable({ data, onRowClick }: Props) {
                   <span className="text-xs text-stone-400 ml-1">({t.consultas_por_paciente.mes_atual.toFixed(1)})</span>
                 </td>
                 <td className="px-4 py-3 text-sm font-mono">
-                  <span className={t.pct_pagamento_mes < 50 ? 'text-red-500' : 'text-stone-900 dark:text-stone-50'}>
-                    {t.pct_pagamento_mes.toFixed(0)}%
+                  <span className={t.pct_pagamento.mes_anterior < 50 ? 'text-red-500' : 'text-stone-900 dark:text-stone-50'}>
+                    {t.pct_pagamento.mes_anterior.toFixed(0)}%
                   </span>
-                  {t.pacientes_nao_pagaram > 0 && (
-                    <span className="text-xs text-red-400 ml-1">({t.pacientes_nao_pagaram})</span>
-                  )}
+                  <span className="text-xs text-stone-400 ml-1">({t.pct_pagamento.mes_atual.toFixed(0)}%)</span>
                 </td>
                 <td className="px-4 py-3 text-sm font-mono text-stone-900 dark:text-stone-50">
                   {t.pacientes_consolidados}

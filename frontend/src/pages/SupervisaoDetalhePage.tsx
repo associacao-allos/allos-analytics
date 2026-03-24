@@ -119,12 +119,13 @@ export function SupervisaoDetalhePage() {
           tooltip={METRIC_TOOLTIPS.cons_pac_mes}
         />
         <KpiCard
-          label="% Pagamento"
-          value={r.pct_pagamento_mes}
+          label="% Pagamento (anterior)"
+          value={r.pct_pagamento.mes_anterior}
           format={(v) => formatPercent(v)}
           icon={DollarSign}
           index={2}
-          secondaryWarning={r.pct_pagamento_mes < 50}
+          secondary={`${r.pct_pagamento.mes_atual.toFixed(1)}% (parcial)`}
+          secondaryWarning={r.pct_pagamento.mes_anterior < 50}
           tooltip={METRIC_TOOLTIPS.pct_pagamento}
         />
         <KpiCard

@@ -7,7 +7,7 @@ export const METRIC_TOOLTIPS: Record<string, string> = {
   delta_ors:
     'Variação média do ORS (última avaliação − primeira) por paciente. Apenas pacientes com 2+ avaliações. Positivo = melhoria.',
   pct_pagamento:
-    '% de pacientes ativos (excl. Prefeitura) com registro de pagamento no mês corrente.',
+    '% de pacientes ativos (excl. Prefeitura) com registro de pagamento. Mostra 3 meses — mês atual é parcial, referência principal é o mês anterior.',
   consolidados:
     'Pacientes ativos (excl. Prefeitura) com pagamentos em 2 ou mais meses distintos.',
   tempo_primeira_sessao:

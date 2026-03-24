@@ -17,7 +17,7 @@ function getSortValue(t: SupervisaoTerapeutaResumo, key: SortKey): number | stri
     case 'nome': return t.nome.toLowerCase()
     case 'pacientes_ativos': return t.pacientes_ativos
     case 'cons_pac': return t.consultas_por_paciente_mes.mes_anterior
-    case 'pct_pagamento': return t.pct_pagamento_mes
+    case 'pct_pagamento': return t.pct_pagamento.mes_anterior
     case 'delta_ors': return t.delta_ors_medio ?? -999
     case 'fluxo': return t.fluxo_mes.saldo
     case 'alertas': return t.pacientes_em_alerta
@@ -105,8 +105,11 @@ export function SupervisaoPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={t.pct_pagamento_mes < 50 ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-stone-700 dark:text-stone-300'}>
-                        {t.pct_pagamento_mes}%
+                      <span className={t.pct_pagamento.mes_anterior < 50 ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-stone-700 dark:text-stone-300'}>
+                        {t.pct_pagamento.mes_anterior}%
+                      </span>
+                      <span className="text-xs text-stone-400 ml-1">
+                        ({t.pct_pagamento.mes_atual}%)
                       </span>
                     </td>
                     <td className="px-4 py-3">

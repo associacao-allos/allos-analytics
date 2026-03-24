@@ -26,6 +26,14 @@ class FluxoPacientes(BaseModel):
     dois_meses_atras: FluxoMes = FluxoMes()
 
 
+class PctPagamento(BaseModel):
+    mes_atual: float = 0.0
+    mes_anterior: float = 0.0
+    dois_meses_atras: float = 0.0
+    pacientes_pagaram_mes_atual: int = 0
+    pacientes_nao_pagaram_mes_atual: int = 0
+
+
 class DashboardResponse(BaseModel):
     terapeutas_ativos: int
     pacientes_ativos: int
@@ -34,9 +42,7 @@ class DashboardResponse(BaseModel):
     delta_ors_medio_global: float
     ors_medio_global: float
     receita_mes_atual: float
-    pct_pagamento_mes: float = 0.0
-    pacientes_pagaram: int = 0
-    pacientes_nao_pagaram: int = 0
+    pct_pagamento: PctPagamento = PctPagamento()
     fluxo_pacientes: FluxoPacientes = FluxoPacientes()
     tempo_primeira_sessao_dias: float | None = None
     pacientes_consolidados: int = 0
