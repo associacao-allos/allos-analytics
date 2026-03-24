@@ -1,8 +1,10 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import Nucleo, Abordagem, Clinica, Modalidade, Associado, Terapeuta
+from services._cache import cached
 
 
+@cached("filtros")
 async def get_filtros(db: AsyncSession) -> dict:
     # Nucleos
     result = await db.execute(select(Nucleo.pk_nucleo, Nucleo.nucleo))

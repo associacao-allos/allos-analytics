@@ -72,7 +72,8 @@ def pagamento_mes_subquery(*, terapeuta_id: int | None = None, months_ago: int =
 
 
 async def compute_pct_pagamento_3meses(db, *, terapeuta_id: int | None = None):
-    """Compute payment % for 3 months, returning dict matching PctPagamento schema."""
+    """Compute payment % for 3 months, returning dict matching PctPagamento schema.
+    Uses 2 queries: 1 denominator + 1 conditional aggregation for all 3 months."""
 
     # Denominator: active patients excluding Prefeitura
     denom_q = (
@@ -84,23 +85,34 @@ async def compute_pct_pagamento_3meses(db, *, terapeuta_id: int | None = None):
         denom_q = denom_q.where(Paciente.fk_terapeuta == terapeuta_id)
     total = await db.scalar(denom_q) or 0
 
-    results = {}
-    for months_ago, key in [(0, "mes_atual"), (1, "mes_anterior"), (2, "dois_meses_atras")]:
-        q = pagamento_mes_subquery(terapeuta_id=terapeuta_id, months_ago=months_ago)
-        q = q.join(Paciente, Paciente.pk_paciente == Pagamento.fk_paciente_id).where(
-            paciente_pagamento_filter()
+    # Single query: count distinct patients with payment in each of 3 months
+    q = (
+        select(
+            func.count(func.distinct(Pagamento.fk_paciente_id))
+                .filter(_month_year_filter(Pagamento.dat_pagamento, 0)).label("m0"),
+            func.count(func.distinct(Pagamento.fk_paciente_id))
+                .filter(_month_year_filter(Pagamento.dat_pagamento, 1)).label("m1"),
+            func.count(func.distinct(Pagamento.fk_paciente_id))
+                .filter(_month_year_filter(Pagamento.dat_pagamento, 2)).label("m2"),
         )
-        pagaram = await db.scalar(q) or 0
-        results[key] = round(pagaram / max(total, 1) * 100, 1)
-        if months_ago == 0:
-            results["pagaram"] = pagaram
+        .select_from(Pagamento)
+        .join(Paciente, Paciente.pk_paciente == Pagamento.fk_paciente_id)
+        .where(paciente_pagamento_filter())
+    )
+    if terapeuta_id is not None:
+        q = q.where(Pagamento.fk_terapeuta_id == terapeuta_id)
+
+    row = (await db.execute(q)).one()
+    m0 = row.m0 or 0
+    m1 = row.m1 or 0
+    m2 = row.m2 or 0
 
     return {
-        "mes_atual": results["mes_atual"],
-        "mes_anterior": results["mes_anterior"],
-        "dois_meses_atras": results["dois_meses_atras"],
-        "pacientes_pagaram_mes_atual": results["pagaram"],
-        "pacientes_nao_pagaram_mes_atual": max(total - results["pagaram"], 0),
+        "mes_atual": round(m0 / max(total, 1) * 100, 1),
+        "mes_anterior": round(m1 / max(total, 1) * 100, 1),
+        "dois_meses_atras": round(m2 / max(total, 1) * 100, 1),
+        "pacientes_pagaram_mes_atual": m0,
+        "pacientes_nao_pagaram_mes_atual": max(total - m0, 0),
     }
 
 

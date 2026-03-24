@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import { CHART_COLORS } from '../../utils/colors'
 import type { TerapeutaResumo } from '../../types/terapeuta'
@@ -6,7 +7,7 @@ interface Props {
   data: TerapeutaResumo[]
 }
 
-export function NucleoDonutChart({ data }: Props) {
+export const NucleoDonutChart = memo(function NucleoDonutChart({ data }: Props) {
   const byNucleo = data.reduce<Record<string, number>>((acc, t) => {
     const nucleo = t.nucleo || 'Sem núcleo'
     acc[nucleo] = (acc[nucleo] || 0) + 1
@@ -52,4 +53,4 @@ export function NucleoDonutChart({ data }: Props) {
       </ResponsiveContainer>
     </div>
   )
-}
+})

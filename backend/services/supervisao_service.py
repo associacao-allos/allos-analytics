@@ -5,10 +5,12 @@ from models import (
 )
 from services._helpers import (
     paciente_ativo_filter, paciente_pagamento_filter, compute_pct_pagamento_3meses,
-    delta_ors_subquery, SEM_TERAPEUTA_ID, CAPTACOES_IGNORAR_PAGAMENTO,
+    delta_ors_subquery, _month_year_filter, SEM_TERAPEUTA_ID, CAPTACOES_IGNORAR_PAGAMENTO,
 )
+from services._cache import cached
 
 
+@cached("supervisao")
 async def get_supervisao_terapeutas(db: AsyncSession) -> list[dict]:
     """Lista de terapeutas ativos com métricas resumidas para supervisão."""
 
@@ -240,6 +242,7 @@ async def get_supervisao_terapeutas(db: AsyncSession) -> list[dict]:
     return terapeutas
 
 
+@cached("supervisao")
 async def get_supervisao_pacientes(db: AsyncSession, terapeuta_id: int) -> dict | None:
     """Detalhe de um terapeuta com lista de pacientes e métricas individuais."""
 
@@ -273,19 +276,20 @@ async def get_supervisao_pacientes(db: AsyncSession, terapeuta_id: int) -> dict 
         .where(Paciente.fk_terapeuta == terapeuta_id, paciente_pagamento_filter())
     ) or 0
 
-    # Cons./pac./mês (3 meses)
-    cons_por_pac = {}
-    for months_ago, key in [(0, "mes_atual"), (1, "mes_anterior"), (2, "dois_meses_atras")]:
-        target = func.current_date() - text(f"interval '{months_ago} months'")
-        realizadas = await db.scalar(
-            select(func.count()).where(
-                Consulta.fk_terapeuta == terapeuta_id,
-                Consulta.is_realizado == True,
-                extract("month", Consulta.dat_consulta) == extract("month", target),
-                extract("year", Consulta.dat_consulta) == extract("year", target),
-            )
-        ) or 0
-        cons_por_pac[key] = round(realizadas / max(pac_ativos, 1), 1)
+    # Cons./pac./mês (3 meses — 1 query)
+    cons_3m_row = (await db.execute(
+        select(
+            func.count().filter(Consulta.is_realizado == True, _month_year_filter(Consulta.dat_consulta, 0)).label("m0"),
+            func.count().filter(Consulta.is_realizado == True, _month_year_filter(Consulta.dat_consulta, 1)).label("m1"),
+            func.count().filter(Consulta.is_realizado == True, _month_year_filter(Consulta.dat_consulta, 2)).label("m2"),
+        ).where(Consulta.fk_terapeuta == terapeuta_id)
+    )).one()
+    pa = max(pac_ativos, 1)
+    cons_por_pac = {
+        "mes_atual": round((cons_3m_row.m0 or 0) / pa, 1),
+        "mes_anterior": round((cons_3m_row.m1 or 0) / pa, 1),
+        "dois_meses_atras": round((cons_3m_row.m2 or 0) / pa, 1),
+    }
 
     # Delta ORS médio
     delta_sub = delta_ors_subquery(by_terapeuta=True)

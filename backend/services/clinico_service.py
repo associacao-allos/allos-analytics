@@ -1,8 +1,11 @@
-from sqlalchemy import select, func, extract, case, text
+from sqlalchemy import select, func, extract, case, text, literal, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import Avaliacao, Paciente, AltaDesistencia, Terapeuta, Nucleo
+from services._helpers import paciente_ativo_filter, SEM_TERAPEUTA_ID
+from services._cache import cached
 
 
+@cached("clinico")
 async def get_ors(
     db: AsyncSession,
     terapeuta_id: int | None = None,
@@ -19,25 +22,35 @@ async def get_ors(
             )
         )
 
-    # Distribuição por dimensão
+    # Distribuição por dimensão (1 query com UNION ALL)
     dimensoes = {
         "individual": Avaliacao.individual,
         "interpessoal": Avaliacao.interpessoal,
         "social": Avaliacao.social,
         "geral": Avaliacao.geral,
     }
-    distribuicao = []
+    parts = []
     for dim_name, dim_col in dimensoes.items():
-        rows = (await db.execute(
-            select(dim_col.label("score"), func.count().label("count"))
+        parts.append(
+            select(
+                literal(dim_name).label("dimensao"),
+                dim_col.label("score"),
+                func.count().label("count"),
+            )
             .where(dim_col.isnot(None), *base_filter)
             .group_by(dim_col)
-            .order_by(dim_col)
-        )).all()
-        distribuicao.append({
-            "dimensao": dim_name,
-            "distribuicao": [{"score": r.score, "count": r.count} for r in rows],
-        })
+        )
+    all_rows = (await db.execute(union_all(*parts))).all()
+
+    # Group results by dimension
+    dist_map: dict[str, list] = {d: [] for d in dimensoes}
+    for r in all_rows:
+        dist_map[r.dimensao].append({"score": r.score, "count": r.count})
+    # Sort each dimension by score
+    distribuicao = [
+        {"dimensao": d, "distribuicao": sorted(dist_map[d], key=lambda x: x["score"])}
+        for d in dimensoes
+    ]
 
     # Evolução temporal (por mês)
     mes_col = func.to_char(func.date_trunc(text("'month'"), Avaliacao.dat_avaliacao), text("'YYYY-MM'"))
@@ -85,14 +98,14 @@ async def get_ors(
     }
 
 
+@cached("clinico")
 async def get_retencao(db: AsyncSession) -> dict:
     total = await db.scalar(select(func.count()).select_from(Paciente)) or 0
-    # Paciente ativo = fk_terapeuta aponta para terapeuta ativo
+    # Paciente ativo = fk_terapeuta != "Sem Terapeuta"
     ativos = await db.scalar(
         select(func.count())
         .select_from(Paciente)
-        .join(Terapeuta, Paciente.fk_terapeuta == Terapeuta.pk_terapeuta)
-        .where(Terapeuta.is_active == True)
+        .where(paciente_ativo_filter())
     ) or 0
 
     alta_row = (await db.execute(
@@ -136,7 +149,7 @@ async def get_retencao(db: AsyncSession) -> dict:
         select(
             Nucleo.nucleo.label("grupo"),
             func.count(Paciente.pk_paciente).label("total_pac"),
-            func.count().filter(Terapeuta.is_active == True).label("ativos_pac"),
+            func.count().filter(Paciente.fk_terapeuta != SEM_TERAPEUTA_ID).label("ativos_pac"),
         )
         .select_from(Paciente)
         .join(Terapeuta, Paciente.fk_terapeuta == Terapeuta.pk_terapeuta)

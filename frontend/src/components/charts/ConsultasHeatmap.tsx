@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { TimelineItem } from '../../types/terapeuta'
 
 interface Props {
@@ -6,7 +7,7 @@ interface Props {
 
 const days = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 
-export function ConsultasHeatmap({ data }: Props) {
+export const ConsultasHeatmap = memo(function ConsultasHeatmap({ data }: Props) {
   // Aggregate consultas by month to create a simple intensity grid
   const maxConsultas = Math.max(...data.map((d) => d.consultas), 1)
 
@@ -34,4 +35,4 @@ export function ConsultasHeatmap({ data }: Props) {
       </div>
     </div>
   )
-}
+})

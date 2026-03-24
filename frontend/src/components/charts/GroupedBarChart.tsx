@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { CHART_COLORS } from '../../utils/colors'
 import { TOOLTIP_STYLE, CARD_CLASS, TICK_STYLE } from '../../utils/chartStyles'
@@ -9,7 +10,7 @@ interface Props {
   metricLabel: string
 }
 
-export function GroupedBarChart({ data, metric, metricLabel }: Props) {
+export const GroupedBarChart = memo(function GroupedBarChart({ data, metric, metricLabel }: Props) {
   return (
     <div className={CARD_CLASS}>
       <h3 className="text-sm font-medium text-stone-500 dark:text-stone-400 mb-4">
@@ -26,4 +27,4 @@ export function GroupedBarChart({ data, metric, metricLabel }: Props) {
       </ResponsiveContainer>
     </div>
   )
-}
+})

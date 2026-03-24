@@ -1,12 +1,14 @@
 from sqlalchemy import select, func, extract, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import Pagamento, Terapeuta, Associado
+from services._cache import cached
 
 
 def _mes_col(date_col):
     return func.to_char(func.date_trunc(text("'month'"), date_col), text("'YYYY-MM'"))
 
 
+@cached("financeiro")
 async def get_financeiro(
     db: AsyncSession,
     terapeuta_id: int | None = None,
@@ -86,6 +88,7 @@ async def get_financeiro(
     }
 
 
+@cached("financeiro")
 async def get_top_terapeutas_receita(db: AsyncSession, limit: int = 10) -> list[dict]:
     """Top terapeutas por receita total."""
     rows = (await db.execute(

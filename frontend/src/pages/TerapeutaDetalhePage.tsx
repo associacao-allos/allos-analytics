@@ -37,9 +37,9 @@ export function TerapeutaDetalhePage() {
   const [nfsData, setNfsData] = useState<{ status: string | null; count: number }[]>([])
 
   useEffect(() => {
-    if (!id) return
+    if (!id || activeTab !== 'Financeiro') return
     api.get(`/financeiro`, { params: { terapeuta_id: id } }).then((r) => setNfsData(r.data.nfs_status)).catch(() => {})
-  }, [id])
+  }, [id, activeTab])
 
   if (loading) {
     return (

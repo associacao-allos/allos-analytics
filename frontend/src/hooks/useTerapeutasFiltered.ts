@@ -7,6 +7,7 @@ interface Filters {
   abordagem?: number | null
   decano?: number | null
   ativo?: boolean | null
+  min_pacientes?: number | null
 }
 
 export function useTerapeutasFiltered(filters: Filters) {
@@ -19,12 +20,15 @@ export function useTerapeutasFiltered(filters: Filters) {
     if (filters.abordagem) params.abordagem = String(filters.abordagem)
     if (filters.decano) params.decano = String(filters.decano)
     if (filters.ativo !== null && filters.ativo !== undefined) params.ativo = String(filters.ativo)
+    if (filters.min_pacientes !== undefined && filters.min_pacientes !== null) {
+      params.min_pacientes = String(filters.min_pacientes)
+    }
 
     setLoading(true)
     api.get('/terapeutas', { params })
       .then((r) => setData(r.data.terapeutas))
       .finally(() => setLoading(false))
-  }, [filters.nucleo, filters.abordagem, filters.decano, filters.ativo])
+  }, [filters.nucleo, filters.abordagem, filters.decano, filters.ativo, filters.min_pacientes])
 
   return { data, loading }
 }

@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { CHART_COLORS } from '../../utils/colors'
 import type { TerapeutaResumo } from '../../types/terapeuta'
@@ -6,7 +7,7 @@ interface Props {
   data: TerapeutaResumo[]
 }
 
-export function TopTerapeutasBarChart({ data }: Props) {
+export const TopTerapeutasBarChart = memo(function TopTerapeutasBarChart({ data }: Props) {
   const top10 = [...data]
     .sort((a, b) => b.consultas_realizadas - a.consultas_realizadas)
     .slice(0, 10)
@@ -43,4 +44,4 @@ export function TopTerapeutasBarChart({ data }: Props) {
       </ResponsiveContainer>
     </div>
   )
-}
+})

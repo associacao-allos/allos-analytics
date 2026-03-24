@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { LineChart, Line, ResponsiveContainer } from 'recharts'
 import { CHART_COLORS } from '../../utils/colors'
 
@@ -6,7 +7,7 @@ interface Props {
   color?: string
 }
 
-export function SparklineChart({ data, color = CHART_COLORS.primary }: Props) {
+export const SparklineChart = memo(function SparklineChart({ data, color = CHART_COLORS.primary }: Props) {
   const chartData = data.map((v, i) => ({ i, v }))
 
   return (
@@ -22,4 +23,4 @@ export function SparklineChart({ data, color = CHART_COLORS.primary }: Props) {
       </LineChart>
     </ResponsiveContainer>
   )
-}
+})

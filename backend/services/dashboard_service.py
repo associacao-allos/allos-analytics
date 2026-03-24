@@ -3,11 +3,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from models import Terapeuta, Paciente, Consulta, Avaliacao, Pagamento, AltaDesistencia
 from services._helpers import (
     delta_ors_subquery, paciente_ativo_filter, paciente_pagamento_filter,
-    compute_pct_pagamento_3meses,
+    compute_pct_pagamento_3meses, _month_year_filter,
     SEM_TERAPEUTA_ID, ORIGEM_REENCAMINHAMENTO,
 )
+from services._cache import cached
 
 
+@cached("dashboard")
 async def get_dashboard_kpis(db: AsyncSession) -> dict:
     now_month = extract("month", func.current_date())
     now_year = extract("year", func.current_date())
@@ -37,18 +39,20 @@ async def get_dashboard_kpis(db: AsyncSession) -> dict:
     row = consultas_result.one()
     consultas_mes = row.total or 0
 
-    # ── MÉTRICA 1: Cons./pac./mês últimos 3 meses ──
-    cons_por_pac = {}
-    for months_ago, key in [(0, "mes_atual"), (1, "mes_anterior"), (2, "dois_meses_atras")]:
-        target = func.current_date() - text(f"interval '{months_ago} months'")
-        realizadas = await db.scalar(
-            select(func.count()).where(
-                Consulta.is_realizado == True,
-                extract("month", Consulta.dat_consulta) == extract("month", target),
-                extract("year", Consulta.dat_consulta) == extract("year", target),
-            )
-        ) or 0
-        cons_por_pac[key] = round(realizadas / max(pacientes_ativos, 1), 1)
+    # ── MÉTRICA 1: Cons./pac./mês últimos 3 meses (1 query) ──
+    cons_3m_row = (await db.execute(
+        select(
+            func.count().filter(Consulta.is_realizado == True, _month_year_filter(Consulta.dat_consulta, 0)).label("m0"),
+            func.count().filter(Consulta.is_realizado == True, _month_year_filter(Consulta.dat_consulta, 1)).label("m1"),
+            func.count().filter(Consulta.is_realizado == True, _month_year_filter(Consulta.dat_consulta, 2)).label("m2"),
+        )
+    )).one()
+    pa = max(pacientes_ativos, 1)
+    cons_por_pac = {
+        "mes_atual": round((cons_3m_row.m0 or 0) / pa, 1),
+        "mes_anterior": round((cons_3m_row.m1 or 0) / pa, 1),
+        "dois_meses_atras": round((cons_3m_row.m2 or 0) / pa, 1),
+    }
 
     # Delta ORS médio global
     deltas_sub = delta_ors_subquery(by_terapeuta=False)
@@ -75,39 +79,32 @@ async def get_dashboard_kpis(db: AsyncSession) -> dict:
         .where(paciente_ativo_filter(), paciente_pagamento_filter())
     ) or 0
 
-    # ── MÉTRICA 3: Fluxo de pacientes (global) ──
+    # ── MÉTRICA 3: Fluxo de pacientes (global — 2 queries) ──
+    entradas_row = (await db.execute(
+        select(
+            func.count().filter(_month_year_filter(Paciente.created_at, 0)).label("m0"),
+            func.count().filter(_month_year_filter(Paciente.created_at, 1)).label("m1"),
+            func.count().filter(_month_year_filter(Paciente.created_at, 2)).label("m2"),
+        ).select_from(Paciente).where(Paciente.fk_terapeuta != SEM_TERAPEUTA_ID)
+    )).one()
+
+    ad_row = (await db.execute(
+        select(
+            func.count().filter(AltaDesistencia.alta_desistencia == "alta", _month_year_filter(AltaDesistencia.dat_sessao, 0)).label("a0"),
+            func.count().filter(AltaDesistencia.alta_desistencia == "desistencia", _month_year_filter(AltaDesistencia.dat_sessao, 0)).label("d0"),
+            func.count().filter(AltaDesistencia.alta_desistencia == "alta", _month_year_filter(AltaDesistencia.dat_sessao, 1)).label("a1"),
+            func.count().filter(AltaDesistencia.alta_desistencia == "desistencia", _month_year_filter(AltaDesistencia.dat_sessao, 1)).label("d1"),
+            func.count().filter(AltaDesistencia.alta_desistencia == "alta", _month_year_filter(AltaDesistencia.dat_sessao, 2)).label("a2"),
+            func.count().filter(AltaDesistencia.alta_desistencia == "desistencia", _month_year_filter(AltaDesistencia.dat_sessao, 2)).label("d2"),
+        )
+    )).one()
+
     fluxo = {}
-    for months_ago, key in [(0, "mes_atual"), (1, "mes_anterior"), (2, "dois_meses_atras")]:
-        target = func.current_date() - text(f"interval '{months_ago} months'")
-        t_month = extract("month", target)
-        t_year = extract("year", target)
-
-        entradas = await db.scalar(
-            select(func.count()).select_from(Paciente).where(
-                extract("month", Paciente.created_at) == t_month,
-                extract("year", Paciente.created_at) == t_year,
-                Paciente.fk_terapeuta != SEM_TERAPEUTA_ID,
-            )
-        ) or 0
-
-        alta_row = (await db.execute(
-            select(
-                func.count().filter(AltaDesistencia.alta_desistencia == "alta").label("altas"),
-                func.count().filter(AltaDesistencia.alta_desistencia == "desistencia").label("desistencias"),
-            ).where(
-                extract("month", AltaDesistencia.dat_sessao) == t_month,
-                extract("year", AltaDesistencia.dat_sessao) == t_year,
-            )
-        )).one()
-
-        altas = alta_row.altas or 0
-        desistencias = alta_row.desistencias or 0
-        fluxo[key] = {
-            "entradas": entradas,
-            "altas": altas,
-            "desistencias": desistencias,
-            "saldo": entradas - altas - desistencias,
-        }
+    for i, key in [(0, "mes_atual"), (1, "mes_anterior"), (2, "dois_meses_atras")]:
+        e = getattr(entradas_row, f"m{i}") or 0
+        a = getattr(ad_row, f"a{i}") or 0
+        d = getattr(ad_row, f"d{i}") or 0
+        fluxo[key] = {"entradas": e, "altas": a, "desistencias": d, "saldo": e - a - d}
 
     # ── MÉTRICA 4: Tempo até 1ª sessão ──
     first_consulta = (

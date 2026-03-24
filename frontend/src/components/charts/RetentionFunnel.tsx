@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { CARD_CLASS } from '../../utils/chartStyles'
 import type { RetencaoResponse } from '../../types/clinico'
 
@@ -5,7 +6,7 @@ interface Props {
   data: RetencaoResponse
 }
 
-export function RetentionFunnel({ data }: Props) {
+export const RetentionFunnel = memo(function RetentionFunnel({ data }: Props) {
   const stages = [
     { label: 'Total pacientes', value: data.total_pacientes, color: 'bg-primary-500' },
     { label: 'Ativos', value: data.ativos, color: 'bg-emerald-500' },
@@ -45,4 +46,4 @@ export function RetentionFunnel({ data }: Props) {
       )}
     </div>
   )
-}
+})

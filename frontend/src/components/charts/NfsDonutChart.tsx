@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import { CHART_COLORS } from '../../utils/colors'
 import { TOOLTIP_STYLE, CARD_CLASS } from '../../utils/chartStyles'
@@ -11,7 +12,7 @@ interface Props {
   data: NfsItem[]
 }
 
-export function NfsDonutChart({ data }: Props) {
+export const NfsDonutChart = memo(function NfsDonutChart({ data }: Props) {
   const chartData = data.map((d) => ({ name: d.status || 'Sem status', value: d.count }))
 
   return (
@@ -30,4 +31,4 @@ export function NfsDonutChart({ data }: Props) {
       </ResponsiveContainer>
     </div>
   )
-}
+})

@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router-dom'
-import { Sun, Moon, LogOut } from 'lucide-react'
+import { Sun, Moon, LogOut, Menu } from 'lucide-react'
 import { useDarkMode } from '../../hooks/useDarkMode'
 import { useAuth } from '../../contexts/AuthContext'
 
@@ -12,7 +12,11 @@ const pageTitles: Record<string, string> = {
   '/login': 'Login',
 }
 
-export function Header() {
+interface HeaderProps {
+  onMenuClick: () => void
+}
+
+export function Header({ onMenuClick }: HeaderProps) {
   const { pathname } = useLocation()
   const { dark, toggle } = useDarkMode()
   const { user, logout } = useAuth()
@@ -24,8 +28,17 @@ export function Header() {
     || 'Allos Analytics'
 
   return (
-    <header className="h-16 border-b border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 flex items-center justify-between px-6">
-      <h1 className="text-xl font-semibold text-stone-900 dark:text-stone-50">{title}</h1>
+    <header className="h-16 border-b border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 flex items-center justify-between px-4 md:px-6">
+      <div className="flex items-center gap-3">
+        <button
+          onClick={onMenuClick}
+          className="p-2 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors md:hidden"
+          title="Menu"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+        <h1 className="text-xl font-semibold text-stone-900 dark:text-stone-50">{title}</h1>
+      </div>
 
       <div className="flex items-center gap-4">
         <button

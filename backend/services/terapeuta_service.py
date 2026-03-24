@@ -3,8 +3,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 from models import Terapeuta, Associado, Nucleo, Abordagem, Paciente, Consulta, Pagamento
 from services._helpers import delta_ors_subquery, paciente_ativo_filter, paciente_pagamento_filter, SEM_TERAPEUTA_ID
+from services._cache import cached
 
 
+@cached("terapeutas_list")
 async def get_terapeutas(
     db: AsyncSession,
     nucleo: int | None = None,

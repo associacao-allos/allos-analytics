@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Tooltip } from 'recharts'
 import { CHART_COLORS } from '../../utils/colors'
 import { TOOLTIP_STYLE, CARD_CLASS } from '../../utils/chartStyles'
@@ -15,7 +16,7 @@ const dimensionLabels: Record<string, string> = {
   geral: 'Geral',
 }
 
-export function OrsRadarChart({ data, title = 'ORS — 4 dimensões' }: Props) {
+export const OrsRadarChart = memo(function OrsRadarChart({ data, title = 'ORS — 4 dimensões' }: Props) {
   const chartData = Object.entries(dimensionLabels).map(([key, label]) => ({
     subject: label,
     value: data[key as keyof ORSDimensoes] ?? 0,
@@ -42,4 +43,4 @@ export function OrsRadarChart({ data, title = 'ORS — 4 dimensões' }: Props) {
       </ResponsiveContainer>
     </div>
   )
-}
+})

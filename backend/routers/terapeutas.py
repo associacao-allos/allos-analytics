@@ -15,9 +15,10 @@ async def terapeutas(
     abordagem: int | None = Query(None),
     decano: int | None = Query(None),
     ativo: bool | None = Query(None),
+    min_pacientes: int | None = Query(1),
     db: AsyncSession = Depends(get_db),
 ):
-    lista = await get_terapeutas(db, nucleo=nucleo, abordagem=abordagem, decano=decano, ativo=ativo)
+    lista = await get_terapeutas(db, nucleo=nucleo, abordagem=abordagem, decano=decano, ativo=ativo, min_pacientes=min_pacientes)
     return {"terapeutas": lista}
 
 

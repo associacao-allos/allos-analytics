@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import { CHART_COLORS } from '../../utils/colors'
 import { TOOLTIP_STYLE, CARD_CLASS, TICK_STYLE } from '../../utils/chartStyles'
@@ -14,7 +15,7 @@ const lines = [
   { key: 'geral', color: CHART_COLORS.quaternary, label: 'Geral' },
 ]
 
-export function OrsEvolutionChart({ data }: Props) {
+export const OrsEvolutionChart = memo(function OrsEvolutionChart({ data }: Props) {
   return (
     <div className={CARD_CLASS}>
       <h3 className="text-sm font-medium text-stone-500 dark:text-stone-400 mb-4">Evolução ORS</h3>
@@ -41,4 +42,4 @@ export function OrsEvolutionChart({ data }: Props) {
       </ResponsiveContainer>
     </div>
   )
-}
+})

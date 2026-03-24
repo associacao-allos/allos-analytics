@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { CHART_COLORS } from '../../utils/colors'
 import { formatMonth } from '../../utils/formatters'
@@ -7,7 +8,7 @@ interface Props {
   data: TrendItem[]
 }
 
-export function ConsultasAreaChart({ data }: Props) {
+export const ConsultasAreaChart = memo(function ConsultasAreaChart({ data }: Props) {
   return (
     <div className="rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-6">
       <h3 className="text-sm font-medium text-stone-500 dark:text-stone-400 mb-4">
@@ -51,4 +52,4 @@ export function ConsultasAreaChart({ data }: Props) {
       </ResponsiveContainer>
     </div>
   )
-}
+})

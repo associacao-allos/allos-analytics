@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { TOOLTIP_STYLE } from '../../utils/chartStyles'
 import type { ScoreCount } from '../../types/clinico'
@@ -8,7 +9,7 @@ interface Props {
   color: string
 }
 
-export function OrsHistogram({ data, title, color }: Props) {
+export const OrsHistogram = memo(function OrsHistogram({ data, title, color }: Props) {
   return (
     <div className="rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
       <h4 className="text-xs font-medium text-stone-500 dark:text-stone-400 mb-3">{title}</h4>
@@ -22,4 +23,4 @@ export function OrsHistogram({ data, title, color }: Props) {
       </ResponsiveContainer>
     </div>
   )
-}
+})

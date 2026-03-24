@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import { TOOLTIP_STYLE, CARD_CLASS } from '../../utils/chartStyles'
 import type { Desfechos } from '../../types/terapeuta'
@@ -6,7 +7,7 @@ interface Props {
   data: Desfechos
 }
 
-export function DesfechosChart({ data }: Props) {
+export const DesfechosChart = memo(function DesfechosChart({ data }: Props) {
   const chartData = [
     { name: 'Altas', value: data.altas },
     { name: 'Desistências', value: data.desistencias },
@@ -29,4 +30,4 @@ export function DesfechosChart({ data }: Props) {
       </ResponsiveContainer>
     </div>
   )
-}
+})

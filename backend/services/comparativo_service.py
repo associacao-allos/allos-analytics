@@ -6,6 +6,7 @@ from models import (
     Paciente, Consulta, Avaliacao, Pagamento,
 )
 from services._helpers import delta_ors_subquery, paciente_ativo_filter, SEM_TERAPEUTA_ID
+from services._cache import cached
 
 GRUPO_MAP = {
     "nucleo": (Nucleo, Terapeuta.fk_nucleo, Nucleo.pk_nucleo, Nucleo.nucleo),
@@ -15,6 +16,7 @@ GRUPO_MAP = {
 }
 
 
+@cached("comparativo")
 async def get_comparativo(db: AsyncSession, grupo_por: str) -> list[dict]:
     DecanoAssoc = aliased(Associado)
 
