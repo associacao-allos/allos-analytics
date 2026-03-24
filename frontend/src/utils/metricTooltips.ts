@@ -40,4 +40,8 @@ export const METRIC_TOOLTIPS: Record<string, string> = {
     'Número de pacientes ativos atribuídos ao terapeuta.',
   col_grupo: 'Agrupamento selecionado (núcleo, abordagem, decano, etc.).',
   col_n: 'Número de terapeutas no grupo.',
+
+  // Supervisão
+  sup_alertas:
+    'Pacientes com inadimplência ≥ 3 meses ou variação ORS negativa.',
 }

@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard,
   Users,
+  Eye,
   GitCompareArrows,
   Heart,
   DollarSign,
@@ -10,17 +11,22 @@ import {
   ChevronRight,
   Activity,
 } from 'lucide-react'
-
-const navItems = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/terapeutas', label: 'Terapeutas', icon: Users },
-  { to: '/comparativo', label: 'Comparativo', icon: GitCompareArrows },
-  { to: '/resultados', label: 'Resultados', icon: Heart },
-  { to: '/financeiro', label: 'Financeiro', icon: DollarSign },
-]
+import { useAuth } from '../../contexts/AuthContext'
 
 export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false)
+  const { user } = useAuth()
+
+  const navItems = [
+    { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/terapeutas', label: 'Terapeutas', icon: Users },
+    ...(user?.role === 'coordenacao' || user?.role === 'decano'
+      ? [{ to: '/supervisao', label: 'Supervisão', icon: Eye }]
+      : []),
+    { to: '/comparativo', label: 'Comparativo', icon: GitCompareArrows },
+    { to: '/resultados', label: 'Resultados', icon: Heart },
+    { to: '/financeiro', label: 'Financeiro', icon: DollarSign },
+  ]
 
   return (
     <aside

@@ -8,6 +8,8 @@ import { TerapeutaDetalhePage } from './pages/TerapeutaDetalhePage'
 import { ComparativoPage } from './pages/ComparativoPage'
 import { ResultadosPage } from './pages/ResultadosPage'
 import { FinanceiroPage } from './pages/FinanceiroPage'
+import { SupervisaoPage } from './pages/SupervisaoPage'
+import { SupervisaoDetalhePage } from './pages/SupervisaoDetalhePage'
 
 function App() {
   return (
@@ -21,6 +23,8 @@ function App() {
           <Route path="/comparativo" element={<ComparativoPage />} />
           <Route path="/resultados" element={<ResultadosPage />} />
           <Route path="/financeiro" element={<FinanceiroPage />} />
+          <Route path="/supervisao" element={<SupervisaoPage />} />
+          <Route path="/supervisao/:id" element={<SupervisaoDetalhePage />} />
         </Route>
       </Routes>
     </AuthProvider>

@@ -17,7 +17,11 @@ export function Header() {
   const { dark, toggle } = useDarkMode()
   const { user, logout } = useAuth()
 
-  const title = pageTitles[pathname] || (pathname.startsWith('/terapeutas/') ? 'Detalhe Terapeuta' : 'Allos Analytics')
+  const title = pageTitles[pathname]
+    || (pathname.startsWith('/terapeutas/') ? 'Detalhe Terapeuta' : undefined)
+    || (pathname === '/supervisao' ? 'Supervisão' : undefined)
+    || (pathname.startsWith('/supervisao/') ? 'Supervisão — Detalhe' : undefined)
+    || 'Allos Analytics'
 
   return (
     <header className="h-16 border-b border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 flex items-center justify-between px-6">
