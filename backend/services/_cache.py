@@ -7,14 +7,14 @@ import json
 
 # Separate caches per domain with different TTLs (seconds)
 _caches: dict[str, TTLCache] = {
-    "dashboard": TTLCache(maxsize=4, ttl=300),
+    "dashboard": TTLCache(maxsize=32, ttl=300),
     "filtros": TTLCache(maxsize=2, ttl=600),
-    "terapeutas_list": TTLCache(maxsize=8, ttl=300),
-    "terapeuta_detalhe": TTLCache(maxsize=32, ttl=180),
+    "terapeutas_list": TTLCache(maxsize=32, ttl=300),
+    "terapeuta_detalhe": TTLCache(maxsize=64, ttl=180),
     "comparativo": TTLCache(maxsize=8, ttl=300),
-    "clinico": TTLCache(maxsize=8, ttl=300),
-    "supervisao": TTLCache(maxsize=16, ttl=180),
-    "financeiro": TTLCache(maxsize=8, ttl=300),
+    "clinico": TTLCache(maxsize=32, ttl=300),
+    "supervisao": TTLCache(maxsize=64, ttl=180),
+    "financeiro": TTLCache(maxsize=32, ttl=300),
 }
 
 

@@ -10,3 +10,5 @@ class LoginResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     role: str
+    associado_id: int | None = None
+    nome: str | None = None

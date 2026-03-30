@@ -25,8 +25,15 @@ class SupervisaoTerapeutaResumo(BaseModel):
     pacientes_em_alerta: int
 
 
+class MediasGrupo(BaseModel):
+    cons_pac_mes: float
+    pct_pagamento: float
+    delta_ors: float | None
+
+
 class SupervisaoTerapeutasResponse(BaseModel):
     terapeutas: list[SupervisaoTerapeutaResumo]
+    medias_grupo: MediasGrupo
 
 
 # --- Detalhe: pacientes de um terapeuta ---
@@ -66,7 +73,14 @@ class SupervisaoPaciente(BaseModel):
     is_captacao_publica: bool
 
 
+class TimelineMonth(BaseModel):
+    mes: str
+    consultas_realizadas: int
+    pacientes_pagaram: int
+
+
 class SupervisaoPacientesResponse(BaseModel):
     terapeuta: TerapeutaInfo
     resumo: SupervisaoResumoTerapeuta
     pacientes: list[SupervisaoPaciente]
+    timeline: list[TimelineMonth] = []

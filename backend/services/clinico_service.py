@@ -1,7 +1,7 @@
 from sqlalchemy import select, func, extract, case, text, literal, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import Avaliacao, Paciente, AltaDesistencia, Terapeuta, Nucleo
-from services._helpers import paciente_ativo_filter, SEM_TERAPEUTA_ID
+from services._helpers import paciente_ativo_filter, SEM_TERAPEUTA_ID, terapeuta_ids_subquery, scope_filter
 from services._cache import cached
 
 
@@ -11,8 +11,12 @@ async def get_ors(
     terapeuta_id: int | None = None,
     nucleo: int | None = None,
     periodo: str | None = None,
+    associado_id: int | None = None,
 ) -> dict:
+    ter_ids = terapeuta_ids_subquery(associado_id)
     base_filter = []
+    if ter_ids is not None:
+        base_filter.append(scope_filter(Avaliacao.fk_terapeuta, ter_ids))
     if terapeuta_id is not None:
         base_filter.append(Avaliacao.fk_terapeuta == terapeuta_id)
     if nucleo is not None:
@@ -99,20 +103,24 @@ async def get_ors(
 
 
 @cached("clinico")
-async def get_retencao(db: AsyncSession) -> dict:
-    total = await db.scalar(select(func.count()).select_from(Paciente)) or 0
+async def get_retencao(db: AsyncSession, associado_id: int | None = None) -> dict:
+    ter_ids = terapeuta_ids_subquery(associado_id)
+
+    total = await db.scalar(
+        select(func.count()).select_from(Paciente).where(scope_filter(Paciente.fk_terapeuta, ter_ids))
+    ) or 0
     # Paciente ativo = fk_terapeuta != "Sem Terapeuta"
     ativos = await db.scalar(
         select(func.count())
         .select_from(Paciente)
-        .where(paciente_ativo_filter())
+        .where(paciente_ativo_filter(), scope_filter(Paciente.fk_terapeuta, ter_ids))
     ) or 0
 
     alta_row = (await db.execute(
         select(
             func.count().filter(AltaDesistencia.alta_desistencia == "alta").label("altas"),
             func.count().filter(AltaDesistencia.alta_desistencia == "desistencia").label("desistencias"),
-        )
+        ).where(scope_filter(AltaDesistencia.fk_terapeuta, ter_ids))
     )).one()
 
     # Motivos
@@ -121,6 +129,7 @@ async def get_retencao(db: AsyncSession) -> dict:
             AltaDesistencia.motivo_cancel.label("motivo"),
             func.count().label("count"),
         )
+        .where(scope_filter(AltaDesistencia.fk_terapeuta, ter_ids))
         .group_by(AltaDesistencia.motivo_cancel)
         .order_by(func.count().desc())
     )).all()
@@ -141,11 +150,14 @@ async def get_retencao(db: AsyncSession) -> dict:
         ))
         .select_from(AltaDesistencia)
         .join(Paciente, AltaDesistencia.fk_paciente == Paciente.pk_paciente)
-        .where(AltaDesistencia.dat_sessao.isnot(None), Paciente.created_at.isnot(None))
+        .where(
+            AltaDesistencia.dat_sessao.isnot(None), Paciente.created_at.isnot(None),
+            scope_filter(AltaDesistencia.fk_terapeuta, ter_ids),
+        )
     )
 
     # Taxa de retenção por núcleo
-    grupo_rows = (await db.execute(
+    grupo_q = (
         select(
             Nucleo.nucleo.label("grupo"),
             func.count(Paciente.pk_paciente).label("total_pac"),
@@ -154,8 +166,10 @@ async def get_retencao(db: AsyncSession) -> dict:
         .select_from(Paciente)
         .join(Terapeuta, Paciente.fk_terapeuta == Terapeuta.pk_terapeuta)
         .join(Nucleo, Terapeuta.fk_nucleo == Nucleo.pk_nucleo)
+        .where(scope_filter(Terapeuta.pk_terapeuta, ter_ids))
         .group_by(Nucleo.nucleo)
-    )).all()
+    )
+    grupo_rows = (await db.execute(grupo_q)).all()
     por_grupo = [
         {
             "grupo": r.grupo,

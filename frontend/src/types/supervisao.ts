@@ -23,8 +23,15 @@ export interface SupervisaoTerapeutaResumo {
   pacientes_em_alerta: number
 }
 
+export interface MediasGrupo {
+  cons_pac_mes: number
+  pct_pagamento: number
+  delta_ors: number | null
+}
+
 export interface SupervisaoTerapeutasResponse {
   terapeutas: SupervisaoTerapeutaResumo[]
+  medias_grupo: MediasGrupo
 }
 
 // --- Detalhe ---
@@ -64,8 +71,15 @@ export interface SupervisaoPaciente {
   is_captacao_publica: boolean
 }
 
+export interface TimelineMonth {
+  mes: string
+  consultas_realizadas: number
+  pacientes_pagaram: number
+}
+
 export interface SupervisaoPacientesResponse {
   terapeuta: TerapeutaInfo
   resumo: SupervisaoResumoTerapeuta
   pacientes: SupervisaoPaciente[]
+  timeline: TimelineMonth[]
 }

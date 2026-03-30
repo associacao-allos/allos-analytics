@@ -17,6 +17,12 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+function RoleGuard({ allowed, children }: { allowed: string[]; children: React.ReactNode }) {
+  const { user } = useAuth()
+  if (user && !allowed.includes(user.role)) return <Navigate to="/dashboard" replace />
+  return <>{children}</>
+}
+
 function RootRedirect() {
   const { user } = useAuth()
   if (user?.role === 'decano') return <Navigate to="/supervisao" replace />
@@ -33,7 +39,7 @@ function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/terapeutas" element={<TerapeutasPage />} />
           <Route path="/terapeutas/:id" element={<TerapeutaDetalhePage />} />
-          <Route path="/comparativo" element={<ComparativoPage />} />
+          <Route path="/comparativo" element={<RoleGuard allowed={['admin', 'coordenacao']}><ComparativoPage /></RoleGuard>} />
           <Route path="/resultados" element={<ResultadosPage />} />
           <Route path="/financeiro" element={<FinanceiroPage />} />
           <Route path="/supervisao" element={<SupervisaoPage />} />

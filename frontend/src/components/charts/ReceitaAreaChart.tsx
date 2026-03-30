@@ -3,10 +3,8 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { CHART_COLORS } from '../../utils/colors'
 import { TOOLTIP_STYLE, CARD_CLASS, TICK_STYLE } from '../../utils/chartStyles'
 import { formatMonth, formatCurrency } from '../../utils/formatters'
-import type { TimelineItem } from '../../types/terapeuta'
-
 interface Props {
-  data: TimelineItem[]
+  data: { mes: string; receita: number }[]
 }
 
 export const ReceitaAreaChart = memo(function ReceitaAreaChart({ data }: Props) {

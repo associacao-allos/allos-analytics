@@ -1,6 +1,7 @@
 from sqlalchemy import select, func, extract, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import Pagamento, Terapeuta, Associado
+from services._helpers import terapeuta_ids_subquery, scope_filter
 from services._cache import cached
 
 
@@ -13,8 +14,12 @@ async def get_financeiro(
     db: AsyncSession,
     terapeuta_id: int | None = None,
     periodo: str | None = None,
+    associado_id: int | None = None,
 ) -> dict:
+    ter_ids = terapeuta_ids_subquery(associado_id)
     base_filter = []
+    if ter_ids is not None:
+        base_filter.append(scope_filter(Pagamento.fk_terapeuta_id, ter_ids))
     if terapeuta_id is not None:
         base_filter.append(Pagamento.fk_terapeuta_id == terapeuta_id)
 
@@ -89,8 +94,9 @@ async def get_financeiro(
 
 
 @cached("financeiro")
-async def get_top_terapeutas_receita(db: AsyncSession, limit: int = 10) -> list[dict]:
+async def get_top_terapeutas_receita(db: AsyncSession, limit: int = 10, associado_id: int | None = None) -> list[dict]:
     """Top terapeutas por receita total."""
+    ter_ids = terapeuta_ids_subquery(associado_id)
     rows = (await db.execute(
         select(
             Associado.nome,
@@ -98,7 +104,7 @@ async def get_top_terapeutas_receita(db: AsyncSession, limit: int = 10) -> list[
         )
         .join(Terapeuta, Pagamento.fk_terapeuta_id == Terapeuta.pk_terapeuta)
         .join(Associado, Terapeuta.fk_associado == Associado.pk_associado)
-        .where(Pagamento.vlr_pago.isnot(None))
+        .where(Pagamento.vlr_pago.isnot(None), scope_filter(Pagamento.fk_terapeuta_id, ter_ids))
         .group_by(Associado.nome)
         .order_by(func.sum(Pagamento.vlr_pago).desc())
         .limit(limit)

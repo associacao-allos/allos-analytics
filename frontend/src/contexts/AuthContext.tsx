@@ -16,7 +16,14 @@ function getUserFromStorage(): AuthUser | null {
   const role = localStorage.getItem('role')
   const username = localStorage.getItem('username')
   if (token && role && username) {
-    return { username, role }
+    const associadoRaw = localStorage.getItem('associado_id')
+    const nome = localStorage.getItem('nome')
+    return {
+      username,
+      role,
+      associado_id: associadoRaw ? Number(associadoRaw) : undefined,
+      nome: nome || undefined,
+    }
   }
   return null
 }
@@ -29,13 +36,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('token', data.access_token)
     localStorage.setItem('role', data.role)
     localStorage.setItem('username', username)
-    setUser({ username, role: data.role })
+    if (data.associado_id != null) {
+      localStorage.setItem('associado_id', String(data.associado_id))
+    } else {
+      localStorage.removeItem('associado_id')
+    }
+    if (data.nome) {
+      localStorage.setItem('nome', data.nome)
+    } else {
+      localStorage.removeItem('nome')
+    }
+    setUser({
+      username,
+      role: data.role,
+      associado_id: data.associado_id ?? undefined,
+      nome: data.nome ?? undefined,
+    })
   }, [])
 
   const logout = useCallback(() => {
     localStorage.removeItem('token')
     localStorage.removeItem('role')
     localStorage.removeItem('username')
+    localStorage.removeItem('associado_id')
+    localStorage.removeItem('nome')
     setUser(null)
   }, [])
 

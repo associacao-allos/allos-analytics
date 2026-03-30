@@ -1,5 +1,5 @@
 """Helpers compartilhados entre services."""
-from sqlalchemy import select, func, text, literal_column, extract, and_
+from sqlalchemy import select, func, text, literal_column, extract, and_, literal
 from models import Avaliacao, Paciente, Consulta, Pagamento, AltaDesistencia, Terapeuta
 
 # pk_terapeuta do registro "Sem Terapeuta" — pacientes vinculados a ele são inativos
@@ -10,6 +10,24 @@ ORIGEM_REENCAMINHAMENTO = "REENCAMINHADO"
 
 # Captações da Prefeitura — excluir de cálculos financeiros (pagamento, consolidados)
 CAPTACOES_IGNORAR_PAGAMENTO = [13, 46]
+
+
+def terapeuta_ids_subquery(associado_id: int | None):
+    """Subquery com pk_terapeuta dos supervisionados de um decano.
+    Retorna None se associado_id é None (admin vê tudo)."""
+    if associado_id is None:
+        return None
+    return select(Terapeuta.pk_terapeuta).where(
+        Terapeuta.fk_decano == associado_id,
+        Terapeuta.is_active == True,
+    )
+
+
+def scope_filter(fk_col, ter_ids):
+    """Aplica filtro .in_(ter_ids) se ter_ids não é None, senão retorna True (sem filtro)."""
+    if ter_ids is None:
+        return literal(True)
+    return fk_col.in_(ter_ids)
 
 
 def paciente_ativo_filter():
@@ -71,15 +89,18 @@ def pagamento_mes_subquery(*, terapeuta_id: int | None = None, months_ago: int =
     return q
 
 
-async def compute_pct_pagamento_3meses(db, *, terapeuta_id: int | None = None):
+async def compute_pct_pagamento_3meses(db, *, terapeuta_id: int | None = None, associado_id: int | None = None):
     """Compute payment % for 3 months, returning dict matching PctPagamento schema.
-    Uses 2 queries: 1 denominator + 1 conditional aggregation for all 3 months."""
+    Uses 2 queries: 1 denominator + 1 conditional aggregation for all 3 months.
+    associado_id filtra pelos terapeutas do decano."""
+
+    ter_ids = terapeuta_ids_subquery(associado_id)
 
     # Denominator: active patients excluding Prefeitura
     denom_q = (
         select(func.count())
         .select_from(Paciente)
-        .where(paciente_ativo_filter(), paciente_pagamento_filter())
+        .where(paciente_ativo_filter(), paciente_pagamento_filter(), scope_filter(Paciente.fk_terapeuta, ter_ids))
     )
     if terapeuta_id is not None:
         denom_q = denom_q.where(Paciente.fk_terapeuta == terapeuta_id)
@@ -97,7 +118,7 @@ async def compute_pct_pagamento_3meses(db, *, terapeuta_id: int | None = None):
         )
         .select_from(Pagamento)
         .join(Paciente, Paciente.pk_paciente == Pagamento.fk_paciente_id)
-        .where(paciente_pagamento_filter())
+        .where(paciente_pagamento_filter(), scope_filter(Pagamento.fk_terapeuta_id, ter_ids))
     )
     if terapeuta_id is not None:
         q = q.where(Pagamento.fk_terapeuta_id == terapeuta_id)
@@ -116,18 +137,21 @@ async def compute_pct_pagamento_3meses(db, *, terapeuta_id: int | None = None):
     }
 
 
-def delta_ors_subquery(*, by_terapeuta: bool = False):
+def delta_ors_subquery(*, by_terapeuta: bool = False, associado_id: int | None = None):
     """
     Retorna subquery com delta ORS (última.geral - primeira.geral)
     por par (fk_paciente, fk_terapeuta).
 
     Se by_terapeuta=True, agrupa resultado por fk_terapeuta.
     Se by_terapeuta=False, retorna AVG global.
+    associado_id filtra pelos terapeutas do decano.
 
     Uso:
         sub = delta_ors_subquery(by_terapeuta=True)
         # sub.c.fk_terapeuta, sub.c.delta_ors_medio
     """
+    ter_ids = terapeuta_ids_subquery(associado_id)
+
     # Rank primeira e última avaliação por paciente+terapeuta
     first_rn = func.row_number().over(
         partition_by=[Avaliacao.fk_paciente, Avaliacao.fk_terapeuta],
@@ -139,6 +163,10 @@ def delta_ors_subquery(*, by_terapeuta: bool = False):
         order_by=Avaliacao.dat_avaliacao.desc(),
     ).label("rn_last")
 
+    base_where = [Avaliacao.geral.isnot(None), Avaliacao.dat_avaliacao.isnot(None)]
+    if ter_ids is not None:
+        base_where.append(scope_filter(Avaliacao.fk_terapeuta, ter_ids))
+
     ranked = (
         select(
             Avaliacao.fk_paciente,
@@ -147,7 +175,7 @@ def delta_ors_subquery(*, by_terapeuta: bool = False):
             first_rn,
             last_rn,
         )
-        .where(Avaliacao.geral.isnot(None), Avaliacao.dat_avaliacao.isnot(None))
+        .where(*base_where)
         .subquery("ranked")
     )
 

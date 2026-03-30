@@ -9,6 +9,7 @@ from models.pagamento import Pagamento
 from models.selecao import Selecao
 from models.supervisao import Supervisao
 from models.match import Match
+from models.auth_user import AuthUser
 
 __all__ = [
     "Base",
@@ -27,4 +28,5 @@ __all__ = [
     "Selecao",
     "Supervisao",
     "Match",
+    "AuthUser",
 ]

@@ -37,23 +37,23 @@ export function KpiCard({ label, value, format, icon: Icon, index, secondary, se
 
   return (
     <motion.div
-      className="rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-6 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
+      className="rounded-2xl border border-stone-200 dark:border-stone-700/60 bg-white dark:bg-stone-900/80 p-4 sm:p-5 hover:shadow-md transition-all duration-200"
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.05 }}
+      transition={{ delay: index * 0.04 }}
     >
-      <div className="flex items-center justify-between mb-4">
-        <span className="text-sm text-stone-500 dark:text-stone-400">
+      <div className="flex items-start justify-between mb-2 sm:mb-3">
+        <span className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 leading-tight">
           {label}
           {tooltip && <InfoTooltip text={tooltip} />}
         </span>
-        <Icon className="w-5 h-5 text-primary-600 dark:text-primary-400" />
+        <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-primary-500 dark:text-primary-400 shrink-0 ml-2" />
       </div>
-      <p className="text-3xl font-bold font-mono text-stone-900 dark:text-stone-50">
+      <p className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-stone-50">
         {display}
       </p>
       {secondary && (
-        <p className={`text-xs mt-1 ${secondaryWarning ? 'text-red-500' : 'text-stone-400'}`}>
+        <p className={`text-[11px] sm:text-xs mt-1 leading-snug ${secondaryWarning ? 'text-red-500' : 'text-stone-400 dark:text-stone-500'}`}>
           {secondary}
         </p>
       )}

@@ -46,7 +46,7 @@ export function LoginPage() {
         >
           <div>
             <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-              Usuário
+              Usuario
             </label>
             <input
               type="text"

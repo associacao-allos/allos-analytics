@@ -29,13 +29,16 @@ export function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
     setMobileOpen(false)
   }, [pathname, setMobileOpen])
 
+  const isDecano = user?.role === 'decano'
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/terapeutas', label: 'Terapeutas', icon: Users },
-    ...(user?.role === 'coordenacao' || user?.role === 'decano'
+    ...(user?.role === 'coordenacao' || user?.role === 'decano' || user?.role === 'admin'
       ? [{ to: '/supervisao', label: 'Supervisão', icon: Eye }]
       : []),
-    { to: '/comparativo', label: 'Comparativo', icon: GitCompareArrows },
+    ...(!isDecano
+      ? [{ to: '/comparativo', label: 'Comparativo', icon: GitCompareArrows }]
+      : []),
     { to: '/resultados', label: 'Resultados', icon: Heart },
     { to: '/financeiro', label: 'Financeiro', icon: DollarSign },
   ]

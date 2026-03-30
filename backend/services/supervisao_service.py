@@ -11,7 +11,7 @@ from services._cache import cached
 
 
 @cached("supervisao")
-async def get_supervisao_terapeutas(db: AsyncSession) -> list[dict]:
+async def get_supervisao_terapeutas(db: AsyncSession, associado_id: int | None = None) -> list[dict]:
     """Lista de terapeutas ativos com métricas resumidas para supervisão."""
 
     # Pacientes ativos por terapeuta
@@ -196,6 +196,7 @@ async def get_supervisao_terapeutas(db: AsyncSession) -> list[dict]:
         .where(
             Terapeuta.is_active == True,
             Terapeuta.pk_terapeuta != SEM_TERAPEUTA_ID,
+            *([Terapeuta.fk_decano == associado_id] if associado_id is not None else []),
         )
         .order_by(Associado.nome)
     )
@@ -204,6 +205,12 @@ async def get_supervisao_terapeutas(db: AsyncSession) -> list[dict]:
     rows = result.all()
 
     terapeutas = []
+    # Accumulators for group averages
+    sum_cons_pac = 0.0
+    sum_pct_pag = 0.0
+    ors_vals: list[float] = []
+    n = 0
+
     for r in rows:
         pac = r.pacientes_ativos or 0
         pac_pag = r.pacientes_ativos_pag or 0
@@ -214,17 +221,28 @@ async def get_supervisao_terapeutas(db: AsyncSession) -> list[dict]:
         altas = r.altas or 0
         desistencias = r.desistencias or 0
 
+        cons_pac_ant = round((r.realizadas_m1 or 0) / max(pac, 1), 1)
+        pct_pag_ant = round(pagaram_m1 / max(pac_pag, 1) * 100, 1)
+
+        # Accumulate for averages
+        if pac > 0:
+            sum_cons_pac += cons_pac_ant
+            sum_pct_pag += pct_pag_ant
+            n += 1
+        if r.delta_ors_medio is not None:
+            ors_vals.append(float(r.delta_ors_medio))
+
         terapeutas.append({
             "id": r.pk_terapeuta,
             "nome": r.nome,
             "pacientes_ativos": pac,
             "consultas_por_paciente_mes": {
                 "mes_atual": round((r.realizadas_m0 or 0) / max(pac, 1), 1),
-                "mes_anterior": round((r.realizadas_m1 or 0) / max(pac, 1), 1),
+                "mes_anterior": cons_pac_ant,
             },
             "pct_pagamento": {
                 "mes_atual": round(pagaram_m0 / max(pac_pag, 1) * 100, 1),
-                "mes_anterior": round(pagaram_m1 / max(pac_pag, 1) * 100, 1),
+                "mes_anterior": pct_pag_ant,
                 "dois_meses_atras": round(pagaram_m2 / max(pac_pag, 1) * 100, 1),
                 "pacientes_pagaram_mes_atual": pagaram_m0,
                 "pacientes_nao_pagaram_mes_atual": max(pac_pag - pagaram_m0, 0),
@@ -239,23 +257,32 @@ async def get_supervisao_terapeutas(db: AsyncSession) -> list[dict]:
             "pacientes_em_alerta": r.em_alerta or 0,
         })
 
-    return terapeutas
+    # Compute group averages
+    medias_grupo = {
+        "cons_pac_mes": round(sum_cons_pac / max(n, 1), 1),
+        "pct_pagamento": round(sum_pct_pag / max(n, 1), 1),
+        "delta_ors": round(sum(ors_vals) / max(len(ors_vals), 1), 2) if ors_vals else None,
+    }
+
+    return {"terapeutas": terapeutas, "medias_grupo": medias_grupo}
 
 
 @cached("supervisao")
-async def get_supervisao_pacientes(db: AsyncSession, terapeuta_id: int) -> dict | None:
+async def get_supervisao_pacientes(db: AsyncSession, terapeuta_id: int, associado_id: int | None = None) -> dict | None:
     """Detalhe de um terapeuta com lista de pacientes e métricas individuais."""
 
-    # Validar terapeuta
-    ter_row = (await db.execute(
+    # Validar terapeuta (e ownership se decano)
+    ter_q = (
         select(Terapeuta.pk_terapeuta, Associado.nome)
         .join(Associado, Terapeuta.fk_associado == Associado.pk_associado)
         .where(
             Terapeuta.pk_terapeuta == terapeuta_id,
             Terapeuta.is_active == True,
             Terapeuta.pk_terapeuta != SEM_TERAPEUTA_ID,
+            *([Terapeuta.fk_decano == associado_id] if associado_id is not None else []),
         )
-    )).first()
+    )
+    ter_row = (await db.execute(ter_q)).first()
 
     if ter_row is None:
         return None
@@ -436,6 +463,45 @@ async def get_supervisao_pacientes(db: AsyncSession, terapeuta_id: int) -> dict 
             "is_captacao_publica": is_pub,
         })
 
+    # Timeline: consultas realizadas por mês (últimos 6 meses)
+    INTERVAL_6M = text("interval '6 months'")
+    mes_col = func.to_char(func.date_trunc(text("'month'"), Consulta.dat_consulta), text("'YYYY-MM'"))
+    timeline_rows = (await db.execute(
+        select(
+            mes_col.label("mes"),
+            func.count().filter(Consulta.is_realizado == True).label("realizadas"),
+        )
+        .where(
+            Consulta.fk_terapeuta == terapeuta_id,
+            Consulta.dat_consulta >= func.current_date() - INTERVAL_6M,
+        )
+        .group_by(mes_col)
+        .order_by(mes_col)
+    )).all()
+
+    # Pagamentos por mês (últimos 6 meses)
+    pag_col = func.to_char(func.date_trunc(text("'month'"), Pagamento.dat_pagamento), text("'YYYY-MM'"))
+    pag_rows = {r.mes: int(r.pagaram) for r in (await db.execute(
+        select(
+            pag_col.label("mes"),
+            func.count(func.distinct(Pagamento.fk_paciente_id)).label("pagaram"),
+        )
+        .where(
+            Pagamento.fk_terapeuta_id == terapeuta_id,
+            Pagamento.dat_pagamento >= func.current_date() - INTERVAL_6M,
+        )
+        .group_by(pag_col)
+    )).all()}
+
+    timeline = [
+        {
+            "mes": r.mes,
+            "consultas_realizadas": r.realizadas or 0,
+            "pacientes_pagaram": pag_rows.get(r.mes, 0),
+        }
+        for r in timeline_rows
+    ]
+
     return {
         "terapeuta": {"id": ter_row.pk_terapeuta, "nome": ter_row.nome},
         "resumo": {
@@ -453,4 +519,5 @@ async def get_supervisao_pacientes(db: AsyncSession, terapeuta_id: int) -> dict 
             "pct_consolidados": pct_consolidados,
         },
         "pacientes": pacientes,
+        "timeline": timeline,
     }
