@@ -105,7 +105,7 @@ export function SupervisaoPage() {
           {/* Mobile cards */}
           <div className="sm:hidden space-y-3">
             {sorted.map((t) => (
-              <MobileCard key={t.id} t={t} medias={medias} onClick={() => navigate(`/supervisao/${t.id}`)} />
+              <MobileCard key={t.id} t={t} onClick={() => navigate(`/supervisao/${t.id}`)} />
             ))}
           </div>
 
@@ -205,9 +205,8 @@ export function SupervisaoPage() {
 }
 
 /** Mobile card for each terapeuta */
-function MobileCard({ t, medias, onClick }: {
+function MobileCard({ t, onClick }: {
   t: SupervisaoTerapeutaResumo
-  medias: { cons_pac_mes: number; pct_pagamento: number; delta_ors: number | null }
   onClick: () => void
 }) {
   const consPac = t.consultas_por_paciente_mes.mes_anterior

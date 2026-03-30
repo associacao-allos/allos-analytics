@@ -187,11 +187,11 @@ export function SupervisaoDetalhePage() {
               <YAxis tick={TICK_STYLE} />
               <Tooltip
                 contentStyle={TOOLTIP_STYLE}
-                formatter={(value: number, name: string) => [
-                  value,
+                formatter={(value: unknown, name: unknown) => [
+                  String(value),
                   name === 'consultas_realizadas' ? 'Consultas realizadas' : 'Pacientes pagaram',
                 ]}
-                labelFormatter={formatMonth}
+                labelFormatter={(label: unknown) => formatMonth(String(label))}
               />
               <Bar dataKey="consultas_realizadas" name="consultas_realizadas" fill={CHART_COLORS.primary} radius={[3, 3, 0, 0]} />
               <Bar dataKey="pacientes_pagaram" name="pacientes_pagaram" fill={CHART_COLORS.secondary} radius={[3, 3, 0, 0]} />
